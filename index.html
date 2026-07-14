@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Brandon's Job Tracker — AI-Enabled Job Search System</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Inter', 'sans-serif'] },
+      colors: {
+        navy: { DEFAULT:'#1e3a5f', light:'#2a4d7a', dark:'#142942' },
+        brand: { purple:'#7c3aed', green:'#16a34a', amber:'#d97706', red:'#dc2626' }
+      }
+    }
+  }
+};
+</script>
+<style>
+:root {
+  --navy: #1e3a5f;
+  --purple: #7c3aed;
+  --green: #16a34a;
+  --amber: #d97706;
+  --red: #dc2626;
+  --bg: #f8fafc;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Inter', sans-serif; background: var(--bg); color: #1e293b; min-height: 100vh; display: flex; flex-direction: column; }
+.status-applied { background: #f3f4f6; color: #6b7280; }
+.status-under-review { background: #dbeafe; color: #2563eb; }
+.status-interview-scheduled { background: #fef3c7; color: #d97706; }
+.status-interview-completed { background: #fed7aa; color: #ea580c; }
+.status-offer-received { background: #dcfce7; color: #16a34a; }
+.status-rejected { background: #fee2e2; color: #dc2626; }
+.status-withdrawn { background: #e5e7eb; color: #374151; }
+.tab-btn { transition: all 0.2s; }
+.tab-btn.active { border-bottom: 3px solid var(--navy); color: var(--navy); font-weight: 600; }
+.tab-btn:not(.active) { border-bottom: 3px solid transparent; color: #64748b; }
+.tab-btn:not(.active):hover { color: var(--navy); }
+.toast { animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+.modal-overlay { animation: fadeInBg 0.2s ease; }
+@keyframes fadeInBg { from { opacity: 0; } to { opacity: 1; } }
+.chip { transition: all 0.15s; cursor: pointer; }
+.chip.active { background: var(--navy); color: white; }
+.chip:not(.active) { background: #e2e8f0; color: #475569; }
+.chip:not(.active):hover { background: #cbd5e1; }
+.bar-animate { animation: growBar 0.6s ease-out; }
+@keyframes growBar { from { width: 0; } }
+table th { cursor: pointer; user-select: none; }
+table th:hover { background: #e2e8f0; }
+.sort-arrow { font-size: 10px; margin-left: 2px; }
+tr.table-row:hover { background: #f0f7ff !important; }
+tr.table-row:nth-child(even) { background: #fafafa; }
+.pill-transition { transition: background-color 0.4s ease, color 0.4s ease; }
+.expand-notes { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+.expand-notes.open { max-height: 500px; }
+.accordion-body { max-height: 0; overflow: hidden; transition: max-height 0.4s ease; }
+.accordion-body.open { max-height: 2000px; }
+.fit-green { background: #dcfce7; color: #16a34a; }
+.fit-blue { background: #dbeafe; color: #2563eb; }
+.fit-amber { background: #fef3c7; color: #d97706; }
+.fit-red { background: #fee2e2; color: #dc2626; }
+.prep-card { border-left: 4px solid var(--purple); }
+.copilot-badge { background: #f3e8ff; color: #7c3aed; font-size: 0.7rem; padding: 2px 10px; border-radius: 9999px; font-weight: 600; }
+@media (max-width: 767px) {
+  .hide-mobile { display: none !important; }
+  .tab-label { display: none; }
+}
+.delete-btn { opacity: 0; transition: opacity 0.2s; }
+tr.table-row:hover .delete-btn { opacity: 1; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--navy); cursor: pointer; }
+input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--navy); cursor: pointer; border: none; }
+input[type="range"] { -webkit-appearance: none; appearance: none; height: 6px; background: #cbd5e1; border-radius: 3px; outline: none; }
+.share-banner { background: #f3e8ff; border: 1px solid #c084fc; color: #7c3aed; }
+.share-banner-slide { animation: bannerSlide 0.3s ease-out; }
+@keyframes bannerSlide { from { max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; } to { max-height: 60px; opacity: 1; } }
+</style>
+</head>
+<body data-id="0">
+<app-icon data-id="1" hidden data-icon="briefcase" data-palette="Blue"></app-icon>
+
+<!-- HEADER -->
+<header data-id="2" class="sticky top-0 z-40 w-full" style="background:#1e3a5f;">
+  <div data-id="3" class="max-w-7xl mx-auto px-4 md:px-6 py-3 flex items-center justify-between">
+    <div data-id="4" class="flex items-center gap-3">
+      <i data-id="5" data-lucide="briefcase" class="w-7 h-7 text-white"></i>
+      <div data-id="6">
+        <div data-id="7" class="text-white font-bold text-base md:text-lg leading-tight">Brandon's Job Tracker</div>
+        <div data-id="8" class="text-slate-300 text-xs leading-tight">IDES Work Search Activity Log · brandon.weninger@gmail.com</div>
+      </div>
+    </div>
+    <div data-id="9" class="flex items-center gap-3">
+      <div data-id="10" class="hidden md:block text-right">
+        <div data-id="11" class="text-slate-400 text-xs" id="lastUpdated">Last Updated: —</div>
+      </div>
+      <button data-id="12" id="manualUpdateBtn" class="hidden md:flex items-center gap-1 text-xs border border-white/40 text-white px-3 py-1.5 rounded-lg hover:bg-white/10 transition">
+        <i data-id="13" data-lucide="refresh-cw" class="w-3 h-3"></i> Update
+      </button>
+      <button data-id="14" id="shareToolBtn" class="hidden md:flex items-center gap-1 text-xs border border-white/40 text-white px-3 py-1.5 rounded-lg hover:bg-white/10 transition">
+        <i data-id="15" data-lucide="share-2" class="w-3 h-3"></i> Share
+      </button>
+      <span data-id="16" class="copilot-badge hidden md:inline-flex items-center gap-1">⚡ Powered by Microsoft Copilot</span>
+    </div>
+  </div>
+</header>
+
+<!-- TAB NAV -->
+<nav data-id="17" class="sticky z-30 bg-white border-b border-slate-200" style="top:52px;" id="tabNav">
+  <div data-id="18" class="max-w-7xl mx-auto px-2 md:px-6 flex">
+    <button data-id="19" class="tab-btn active flex items-center gap-1.5 px-3 md:px-5 py-3 text-sm" data-tab="applied">
+      <i data-id="20" data-lucide="clipboard-list" class="w-4 h-4"></i><span data-id="21" class="tab-label">Applied Jobs</span>
+    </button>
+    <button data-id="22" class="tab-btn flex items-center gap-1.5 px-3 md:px-5 py-3 text-sm" data-tab="analytics">
+      <i data-id="23" data-lucide="bar-chart-3" class="w-4 h-4"></i><span data-id="24" class="tab-label">Analytics</span>
+    </button>
+    <button data-id="25" class="tab-btn flex items-center gap-1.5 px-3 md:px-5 py-3 text-sm" data-tab="digest">
+      <i data-id="26" data-lucide="calendar" class="w-4 h-4"></i><span data-id="27" class="tab-label">Weekly Digest</span>
+    </button>
+    <button data-id="28" class="tab-btn flex items-center gap-1.5 px-3 md:px-5 py-3 text-sm" data-tab="recommended">
+      <i data-id="29" data-lucide="search" class="w-4 h-4"></i><span data-id="30" class="tab-label">Recommended</span>
+    </button>
+    <button data-id="31" class="tab-btn flex items-center gap-1.5 px-3 md:px-5 py-3 text-sm" data-tab="prep">
+      <i data-id="32" data-lucide="target" class="w-4 h-4"></i><span data-id="33" class="tab-label">Interview Prep</span>
+    </button>
+  </div>
+</nav>
+
+<!-- SHARE BANNER -->
+<div data-id="34" id="shareBanner" class="hidden">
+  <div data-id="35" class="max-w-7xl mx-auto px-4 md:px-6">
+    <div data-id="36" class="share-banner share-banner-slide rounded-lg mt-3 px-4 py-2.5 flex items-center justify-between gap-3 text-sm">
+      <span data-id="37" class="flex items-center gap-2 flex-1 min-w-0">
+        <span data-id="38">⚡</span>
+        <span data-id="39" class="truncate">This is a public demo — anyone with the link can explore the full tracker. Data shown is fictional.</span>
+      </span>
+      <div data-id="40" class="flex items-center gap-2 shrink-0">
+        <button data-id="41" id="bannerCopyBtn" class="px-3 py-1 text-xs font-semibold rounded-lg bg-purple-600 text-white hover:bg-purple-700 transition">Copy Link</button>
+        <button data-id="42" id="bannerDismissBtn" class="p-1 hover:bg-purple-200 rounded-lg transition">
+          <i data-id="43" data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<main data-id="44" class="flex-1 max-w-7xl mx-auto w-full px-4 md:px-6 py-6" id="mainContent">
+
+  <!-- TAB: APPLIED JOBS -->
+  <section data-id="45" id="tab-applied">
+    <!-- Stats Bar -->
+    <div data-id="46" class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-5" id="statsBar"></div>
+    <!-- Filters -->
+    <div data-id="47" class="bg-white rounded-xl shadow-sm p-4 mb-5">
+      <div data-id="48" class="flex flex-col md:flex-row gap-3 mb-3">
+        <div data-id="49" class="relative flex-1">
+          <i data-id="50" data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          <input data-id="51" type="text" id="searchInput" placeholder="Search company or job title..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400 focus:ring-1 focus:ring-blue-200" />
+        </div>
+        <select data-id="52" id="statusFilter" class="px-4 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400">
+          <option data-id="53" value="">All Statuses</option>
+          <option data-id="54">Applied</option><option data-id="55">Under Review</option><option data-id="56">Interview Scheduled</option>
+          <option data-id="57">Interview Completed</option><option data-id="58">Offer Received</option><option data-id="59">Rejected</option><option data-id="60">Withdrawn</option>
+        </select>
+        <div data-id="61" class="flex gap-2 flex-wrap">
+          <button data-id="62" id="addJobBtn" class="flex items-center gap-1.5 px-4 py-2.5 text-white text-sm font-medium rounded-lg" style="background:#1e3a5f;">
+            <i data-id="63" data-lucide="plus" class="w-4 h-4"></i> Add Job
+          </button>
+          <button data-id="64" id="exportCsvBtn" class="flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">
+            <i data-id="65" data-lucide="download" class="w-4 h-4"></i> Export CSV
+          </button>
+          <button data-id="66" id="downloadTemplateBtn" class="flex items-center gap-1.5 px-3 py-2.5 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">
+            <i data-id="67" data-lucide="file-down" class="w-4 h-4"></i><span data-id="68" class="hidden md:inline">Template</span>
+          </button>
+        </div>
+      </div>
+      <div data-id="69" class="flex gap-2 flex-wrap" id="sourceChips"></div>
+    </div>
+    <!-- Table -->
+    <div data-id="70" class="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div data-id="71" class="overflow-x-auto">
+        <table data-id="72" class="w-full text-left text-sm">
+          <thead data-id="73" class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
+            <tr data-id="74">
+              <th data-id="75" class="px-4 py-3 w-10" data-sort="id">#<span data-id="76" class="sort-arrow"></span></th>
+              <th data-id="77" class="px-4 py-3" data-sort="company">Company<span data-id="78" class="sort-arrow"></span></th>
+              <th data-id="79" class="px-4 py-3" data-sort="title">Job Title<span data-id="80" class="sort-arrow"></span></th>
+              <th data-id="81" class="px-4 py-3" data-sort="dateApplied">Date Applied<span data-id="82" class="sort-arrow"></span></th>
+              <th data-id="83" class="px-4 py-3" data-sort="status">Status<span data-id="84" class="sort-arrow"></span></th>
+              <th data-id="85" class="px-4 py-3 hide-mobile" data-sort="source">Source<span data-id="86" class="sort-arrow"></span></th>
+              <th data-id="87" class="px-4 py-3 hide-mobile" data-sort="followUp">Follow-Up<span data-id="88" class="sort-arrow"></span></th>
+              <th data-id="89" class="px-4 py-3">Notes</th>
+              <th data-id="90" class="px-4 py-3 w-28">Actions</th>
+            </tr>
+          </thead>
+          <tbody data-id="91" id="jobTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB: ANALYTICS -->
+  <section data-id="92" id="tab-analytics" class="hidden"></section>
+
+  <!-- TAB: WEEKLY DIGEST -->
+  <section data-id="93" id="tab-digest" class="hidden"></section>
+
+  <!-- TAB: RECOMMENDED -->
+  <section data-id="94" id="tab-recommended" class="hidden"></section>
+
+  <!-- TAB: INTERVIEW PREP -->
+  <section data-id="95" id="tab-prep" class="hidden"></section>
+
+</main>
+
+<!-- FOOTER -->
+<footer data-id="96" class="w-full py-5 text-center text-xs" style="background:#1e3a5f; color:#94a3b8;">
+  Brandon's Job Tracker · IDES Work Search Activity Log · brandon.weninger@gmail.com · Built in collaboration with Microsoft Copilot · © 2026 Brandon Weninger
+  <br data-id="97"><span data-id="98" class="text-slate-500 mt-1 inline-block">Interview Q&A and job research prepared with Microsoft Copilot · Made by Copilot</span>
+  <br data-id="99"><button data-id="100" id="resetDemoBtn" class="mt-2 text-slate-500 hover:text-slate-300 underline text-xs">Reset Demo Data</button>
+</footer>
+
+<!-- TOAST CONTAINER -->
+<div data-id="101" id="toastContainer" class="fixed bottom-6 right-6 z-[100] flex flex-col gap-2"></div>
+
+<!-- ADD/EDIT JOB MODAL -->
+<div data-id="102" id="jobModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay" style="background:rgba(0,0,0,0.5);">
+  <div data-id="103" class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+    <div data-id="104" class="flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-100">
+      <h2 data-id="105" class="text-lg font-semibold text-slate-800" id="modalTitle">Add New Job</h2>
+      <button data-id="106" id="modalCloseBtn" class="p-1 hover:bg-slate-100 rounded-lg"><i data-id="107" data-lucide="x" class="w-5 h-5 text-slate-500"></i></button>
+    </div>
+    <div data-id="108" class="px-6 py-4 space-y-4">
+      <input data-id="109" type="hidden" id="editJobId" />
+      <div data-id="110">
+        <label data-id="111" class="block text-xs font-medium text-slate-600 mb-1">Company Name *</label>
+        <input data-id="112" type="text" id="fCompany" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400" />
+      </div>
+      <div data-id="113">
+        <label data-id="114" class="block text-xs font-medium text-slate-600 mb-1">Job Title *</label>
+        <input data-id="115" type="text" id="fTitle" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400" />
+      </div>
+      <div data-id="116" class="grid grid-cols-2 gap-3">
+        <div data-id="117">
+          <label data-id="118" class="block text-xs font-medium text-slate-600 mb-1">Date Applied *</label>
+          <input data-id="119" type="date" id="fDate" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400" />
+        </div>
+        <div data-id="120">
+          <label data-id="121" class="block text-xs font-medium text-slate-600 mb-1">Source *</label>
+          <select data-id="122" id="fSource" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400">
+            <option data-id="123" value="">Select...</option>
+            <option data-id="124">LinkedIn</option><option data-id="125">Indeed</option><option data-id="126">Company Website</option><option data-id="127">Illinois Job Link</option>
+            <option data-id="128">Recruiter</option><option data-id="129">Referral</option><option data-id="130">Glassdoor</option><option data-id="131">ZipRecruiter</option><option data-id="132">Recommended</option><option data-id="133">Other</option>
+          </select>
+        </div>
+      </div>
+      <div data-id="134" class="grid grid-cols-2 gap-3">
+        <div data-id="135">
+          <label data-id="136" class="block text-xs font-medium text-slate-600 mb-1">Status *</label>
+          <select data-id="137" id="fStatus" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400">
+            <option data-id="138">Applied</option><option data-id="139">Under Review</option><option data-id="140">Interview Scheduled</option>
+            <option data-id="141">Interview Completed</option><option data-id="142">Offer Received</option><option data-id="143">Rejected</option><option data-id="144">Withdrawn</option>
+          </select>
+        </div>
+        <div data-id="145">
+          <label data-id="146" class="block text-xs font-medium text-slate-600 mb-1">Follow-Up Date</label>
+          <input data-id="147" type="date" id="fFollowUp" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400" />
+        </div>
+      </div>
+      <div data-id="148">
+        <label data-id="149" class="block text-xs font-medium text-slate-600 mb-1">Salary Range</label>
+        <input data-id="150" type="text" id="fSalary" placeholder="e.g. $120K-$140K" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400" />
+      </div>
+      <div data-id="151">
+        <label data-id="152" class="block text-xs font-medium text-slate-600 mb-1">Fit Score: <span data-id="153" id="fitScoreVal" class="font-semibold text-navy">75</span></label>
+        <input data-id="154" type="range" id="fFitScore" min="1" max="100" value="75" class="w-full" />
+      </div>
+      <div data-id="155">
+        <label data-id="156" class="block text-xs font-medium text-slate-600 mb-1">Notes</label>
+        <textarea data-id="157" id="fNotes" rows="3" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400 resize-none"></textarea>
+      </div>
+    </div>
+    <div data-id="158" class="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
+      <button data-id="159" id="modalCancelBtn" class="px-5 py-2.5 text-sm font-medium text-slate-600 rounded-lg hover:bg-slate-100">Cancel</button>
+      <button data-id="160" id="modalSaveBtn" class="px-5 py-2.5 text-sm font-medium text-white rounded-lg" style="background:#1e3a5f;">Save Job</button>
+    </div>
+  </div>
+</div>
+
+<!-- STATUS CHANGE DROPDOWN -->
+<div data-id="161" id="statusDropdown" class="hidden fixed z-[60] bg-white rounded-xl shadow-xl border border-slate-100 py-1 w-52"></div>
+
+<!-- DELETE CONFIRMATION MODAL -->
+<div data-id="162" id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay" style="background:rgba(0,0,0,0.4);">
+  <div data-id="163" class="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 p-6 text-center">
+    <i data-id="164" data-lucide="alert-triangle" class="w-10 h-10 text-red-500 mx-auto mb-3"></i>
+    <h3 data-id="165" class="text-lg font-semibold text-slate-800 mb-2">Delete Job?</h3>
+    <p data-id="166" class="text-sm text-slate-500 mb-5">This action cannot be undone.</p>
+    <div data-id="167" class="flex justify-center gap-3">
+      <button data-id="168" id="deleteCancelBtn" class="px-5 py-2.5 text-sm font-medium text-slate-600 rounded-lg hover:bg-slate-100">Cancel</button>
+      <button data-id="169" id="deleteConfirmBtn" class="px-5 py-2.5 text-sm font-medium text-white rounded-lg bg-red-600 hover:bg-red-700">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESET CONFIRMATION -->
+<div data-id="170" id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay" style="background:rgba(0,0,0,0.4);">
+  <div data-id="171" class="bg-white rounded-2xl shadow-2xl w-full max-w-sm mx-4 p-6 text-center">
+    <i data-id="172" data-lucide="rotate-ccw" class="w-10 h-10 text-amber-500 mx-auto mb-3"></i>
+    <h3 data-id="173" class="text-lg font-semibold text-slate-800 mb-2">Reset Demo Data?</h3>
+    <p data-id="174" class="text-sm text-slate-500 mb-5">All your changes will be lost and seed data will be restored.</p>
+    <div data-id="175" class="flex justify-center gap-3">
+      <button data-id="176" id="resetCancelBtn" class="px-5 py-2.5 text-sm font-medium text-slate-600 rounded-lg hover:bg-slate-100">Cancel</button>
+      <button data-id="177" id="resetConfirmBtn" class="px-5 py-2.5 text-sm font-medium text-white rounded-lg bg-amber-600 hover:bg-amber-700">Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- INTERVIEW PREP: ADD ROUND MODAL -->
+<div data-id="178" id="addRoundModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay" style="background:rgba(0,0,0,0.5);">
+  <div data-id="179" class="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
+    <div data-id="180" class="flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-100">
+      <h2 data-id="181" class="text-lg font-semibold text-slate-800">Add Interview Round</h2>
+      <button data-id="182" id="addRoundCloseBtn" class="p-1 hover:bg-slate-100 rounded-lg"><i data-id="183" data-lucide="x" class="w-5 h-5 text-slate-500"></i></button>
+    </div>
+    <div data-id="184" class="px-6 py-4 space-y-4">
+      <input data-id="185" type="hidden" id="roundCompanyId" />
+      <div data-id="186"><label data-id="187" class="block text-xs font-medium text-slate-600 mb-1">Round Label *</label>
+        <input data-id="188" type="text" id="rLabel" placeholder="e.g. Hiring Manager Interview" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400" /></div>
+      <div data-id="189" class="grid grid-cols-2 gap-3">
+        <div data-id="190"><label data-id="191" class="block text-xs font-medium text-slate-600 mb-1">Interviewer Name</label>
+          <input data-id="192" type="text" id="rName" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400" /></div>
+        <div data-id="193"><label data-id="194" class="block text-xs font-medium text-slate-600 mb-1">Interviewer Title</label>
+          <input data-id="195" type="text" id="rTitle" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400" /></div>
+      </div>
+      <div data-id="196"><label data-id="197" class="block text-xs font-medium text-slate-600 mb-1">Method</label>
+        <select data-id="198" id="rMethod" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400">
+          <option data-id="199">Phone Screen</option><option data-id="200">Virtual Meeting</option><option data-id="201">In-Person</option><option data-id="202">Panel</option>
+        </select></div>
+      <div data-id="203" class="grid grid-cols-3 gap-3">
+        <div data-id="204"><label data-id="205" class="block text-xs font-medium text-slate-600 mb-1">Date *</label>
+          <input data-id="206" type="date" id="rDate" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400" /></div>
+        <div data-id="207"><label data-id="208" class="block text-xs font-medium text-slate-600 mb-1">Time</label>
+          <input data-id="209" type="time" id="rTime" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400" /></div>
+        <div data-id="210"><label data-id="211" class="block text-xs font-medium text-slate-600 mb-1">Duration</label>
+          <input data-id="212" type="text" id="rDuration" placeholder="30 min" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400" /></div>
+      </div>
+    </div>
+    <div data-id="213" class="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
+      <button data-id="214" id="addRoundCancelBtn" class="px-5 py-2.5 text-sm font-medium text-slate-600 rounded-lg hover:bg-slate-100">Cancel</button>
+      <button data-id="215" id="addRoundSaveBtn" class="px-5 py-2.5 text-sm font-medium text-white rounded-lg" style="background:#7c3aed;">Add Round</button>
+    </div>
+  </div>
+</div>
+
+<!-- MARK COMPLETE MODAL -->
+<div data-id="216" id="markCompleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay" style="background:rgba(0,0,0,0.5);">
+  <div data-id="217" class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4">
+    <div data-id="218" class="flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-100">
+      <h2 data-id="219" class="text-lg font-semibold text-slate-800">Mark Round Complete</h2>
+      <button data-id="220" id="markCompleteCloseBtn" class="p-1 hover:bg-slate-100 rounded-lg"><i data-id="221" data-lucide="x" class="w-5 h-5 text-slate-500"></i></button>
+    </div>
+    <div data-id="222" class="px-6 py-4">
+      <input data-id="223" type="hidden" id="mcCompanyId" /><input data-id="224" type="hidden" id="mcRoundIdx" />
+      <label data-id="225" class="block text-xs font-medium text-slate-600 mb-1">Completion Notes</label>
+      <textarea data-id="226" id="mcNotes" rows="4" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400 resize-none" placeholder="How did it go?"></textarea>
+    </div>
+    <div data-id="227" class="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
+      <button data-id="228" id="mcCancelBtn" class="px-5 py-2.5 text-sm font-medium text-slate-600 rounded-lg hover:bg-slate-100">Cancel</button>
+      <button data-id="229" id="mcSaveBtn" class="px-5 py-2.5 text-sm font-medium text-white rounded-lg" style="background:#16a34a;">Mark Complete</button>
+    </div>
+  </div>
+</div>
+
+<!-- SET OUTCOME MODAL -->
+<div data-id="230" id="outcomeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center modal-overlay" style="background:rgba(0,0,0,0.5);">
+  <div data-id="231" class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4">
+    <div data-id="232" class="flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-100">
+      <h2 data-id="233" class="text-lg font-semibold text-slate-800">Set Outcome</h2>
+      <button data-id="234" id="outcomeCloseBtn" class="p-1 hover:bg-slate-100 rounded-lg"><i data-id="235" data-lucide="x" class="w-5 h-5 text-slate-500"></i></button>
+    </div>
+    <div data-id="236" class="px-6 py-4 space-y-3">
+      <input data-id="237" type="hidden" id="ocCompanyId" />
+      <div data-id="238"><label data-id="239" class="block text-xs font-medium text-slate-600 mb-1">Outcome</label>
+        <select data-id="240" id="ocOutcome" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400">
+          <option data-id="241">Offer Received</option><option data-id="242">Rejected</option><option data-id="243">Withdrawn</option>
+        </select></div>
+      <div data-id="244"><label data-id="245" class="block text-xs font-medium text-slate-600 mb-1">Notes (optional)</label>
+        <textarea data-id="246" id="ocNotes" rows="3" class="w-full px-3 py-2.5 bg-slate-50 rounded-lg text-sm border border-slate-200 focus:outline-none focus:border-blue-400 resize-none"></textarea></div>
+    </div>
+    <div data-id="247" class="px-6 py-4 border-t border-slate-100 flex justify-end gap-3">
+      <button data-id="248" id="ocCancelBtn" class="px-5 py-2.5 text-sm font-medium text-slate-600 rounded-lg hover:bg-slate-100">Cancel</button>
+      <button data-id="249" id="ocSaveBtn" class="px-5 py-2.5 text-sm font-medium text-white rounded-lg" style="background:#1e3a5f;">Set Outcome</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== HARDCODED SHARE LINK ==========
+var SHARE_LINK = "https://copilot.microsoft.com/shares/artifacts/c6vKLNED6oWj4rfXmSHSD?expand=true";
+
+// ========== ROBUST CLIPBOARD HELPERS ==========
+function copyToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text)
+      .then(function() { showToast('🔗 Link copied! This tracker is publicly shareable.', 'success'); })
+      .catch(function() { fallbackCopy(text); });
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  var textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.top = '0';
+  textarea.style.left = '0';
+  textarea.style.opacity = '0';
+  textarea.style.pointerEvents = 'none';
+  document.body.appendChild(textarea);
+  textarea.focus();
+  textarea.select();
+  try {
+    var success = document.execCommand('copy');
+    if (success) {
+      showToast('🔗 Link copied! This tracker is publicly shareable.', 'success');
+    } else {
+      promptManualCopy(text);
+    }
+  } catch (err) {
+    promptManualCopy(text);
+  }
+  document.body.removeChild(textarea);
+}
+
+function promptManualCopy(text) {
+  window.prompt('Copy this link to share your tracker:', text);
+}
+
+// ========== DATA & STATE ==========
+const LS_PREFIX = 'bw_tracker_v1_';
+const STATUSES = ['Applied','Under Review','Interview Scheduled','Interview Completed','Offer Received','Rejected','Withdrawn'];
+const STATUS_COLORS = {'Applied':'#6b7280','Under Review':'#2563eb','Interview Scheduled':'#d97706','Interview Completed':'#ea580c','Offer Received':'#16a34a','Rejected':'#dc2626','Withdrawn':'#374151'};
+const STATUS_CLASSES = {'Applied':'status-applied','Under Review':'status-under-review','Interview Scheduled':'status-interview-scheduled','Interview Completed':'status-interview-completed','Offer Received':'status-offer-received','Rejected':'status-rejected','Withdrawn':'status-withdrawn'};
+const SOURCES = ['LinkedIn','Indeed','Company Website','Illinois Job Link','Recruiter','Referral','Glassdoor','ZipRecruiter','Recommended','Other'];
+const PREP_STATUSES = ['Interview Scheduled','Interview Completed','Offer Received','Rejected'];
+
+const SEED_JOBS = [
+  {id:1,company:"Veridian Solutions",title:"Director, Learning & Development",dateApplied:"2026-05-19",status:"Offer Received",source:"LinkedIn",followUp:"",salary:"$130K–$145K",notes:"Three-round process. Offer received 6/27. Negotiated to $138K base + 10% bonus. Start date: July 28, 2026.",fitScore:95},
+  {id:2,company:"NorthBridge Group",title:"Manager, Change Enablement",dateApplied:"2026-05-22",status:"Interview Scheduled",source:"LinkedIn",followUp:"2026-07-16",salary:"$115K–$128K",notes:"Recruiter screen completed 6/3. HM interview scheduled 7/16. Prepare stakeholder influence and Prosci ADKAR stories.",fitScore:88},
+  {id:3,company:"Axiom Software",title:"Sr. Manager, Learning & Development",dateApplied:"2026-05-12",status:"Rejected",source:"LinkedIn",followUp:"",salary:"$110K–$125K",notes:"Form rejection 10 days post-apply. Likely filled internally. Resume package reused for 3 subsequent applications.",fitScore:74},
+  {id:4,company:"Pinnacle Health Systems",title:"Senior LMS Administrator",dateApplied:"2026-05-16",status:"Under Review",source:"Indeed",followUp:"2026-07-18",salary:"$88K–$102K",notes:"ATS confirmation received. Role posted 3 weeks prior — likely deep in review cycle. Copilot-optimized resume improved keyword match to ~91%.",fitScore:79},
+  {id:5,company:"Harborview Consulting",title:"Lead Implementation Consultant",dateApplied:"2026-05-27",status:"Interview Scheduled",source:"Company Website",followUp:"2026-07-15",salary:"$122K–$138K",notes:"Recruiter call 6/4 — very positive. HM panel completed 6/18. Awaiting final decision. Copilot gap analysis drove the cover letter.",fitScore:86},
+  {id:6,company:"Cascade Digital",title:"Manager, Technical Training",dateApplied:"2026-05-23",status:"Applied",source:"Illinois Job Link",followUp:"2026-07-16",salary:"$95K–$112K",notes:"IDES-required application. Aligns with enterprise software training background. No response yet.",fitScore:81},
+  {id:7,company:"Meridian Financial",title:"Learning Experience Manager",dateApplied:"2026-05-29",status:"Applied",source:"LinkedIn",followUp:"2026-07-17",salary:"$105K–$120K",notes:"Tailored cover letter emphasizing compliance program design and onboarding redesign. Used Copilot to research L&D maturity at the firm.",fitScore:77},
+  {id:8,company:"Apex Analytics",title:"Director, Talent Development",dateApplied:"2026-06-02",status:"Applied",source:"Referral",followUp:"2026-07-18",salary:"$135K–$150K",notes:"Referred by former colleague Marcus B. Sent personalized note to Director of HR on LinkedIn. Copilot cover letter wove in their Series C announcement.",fitScore:90},
+  {id:9,company:"Summit Tech Group",title:"Director, Technical Training",dateApplied:"2026-05-08",status:"Interview Completed",source:"LinkedIn",followUp:"2026-07-15",salary:"$125K–$142K",notes:"First round 5/15. HM round 5/29 went well — referenced AI-augmented curriculum design. Panel interview completed 6/12. Awaiting decision.",fitScore:87},
+  {id:10,company:"Clearwater Solutions",title:"Lead Implementation Consultant",dateApplied:"2026-05-21",status:"Interview Completed",source:"Company Website",followUp:"2026-07-15",salary:"$118K–$135K",notes:"Three rounds completed. References submitted 6/5. Decision expected this week. Strongest process besides Veridian.",fitScore:84},
+  {id:11,company:"BluePeak Systems",title:"Director, Learning & Development",dateApplied:"2026-05-28",status:"Applied",source:"LinkedIn",followUp:"2026-07-16",salary:"$128K–$148K",notes:"Mid-size SaaS. Strong JD match. Role posted 5/25 — applied early. No ATS confirmation yet.",fitScore:82},
+  {id:12,company:"TechForward Inc.",title:"Sr. Director, People Development",dateApplied:"2026-06-03",status:"Applied",source:"Referral",followUp:"2026-07-22",salary:"$145K–$165K",notes:"Highest comp target on the board. Referred by LinkedIn contact. Copilot identified 2 skill gaps addressed proactively in the cover letter.",fitScore:91},
+  {id:13,company:"Cornerstone Dynamics",title:"Head of Training & Performance",dateApplied:"2026-05-14",status:"Interview Completed",source:"LinkedIn",followUp:"2026-07-15",salary:"$132K–$155K",notes:"HM interview 6/4 included live facilitation case. Strong feedback — advancing to final round 7/17. Copilot helped rehearse 6 behavioral questions.",fitScore:89},
+  {id:14,company:"Luminary Group",title:"Change Management Lead",dateApplied:"2026-05-25",status:"Applied",source:"LinkedIn",followUp:"2026-07-15",salary:"$115K–$130K",notes:"Contract-to-hire. Used Copilot to reframe resume bullets toward change management language using Prosci ADKAR framework.",fitScore:76},
+  {id:15,company:"Rivergate Consulting",title:"Senior Learning Consultant",dateApplied:"2026-05-10",status:"Rejected",source:"Company Website",followUp:"",salary:"$108K–$122K",notes:"Rejection 5/24. Feedback: seeking more external consulting experience. Adjusted resume messaging for all future consulting applications.",fitScore:69},
+  {id:16,company:"Starfield Software",title:"Manager, Customer Enablement",dateApplied:"2026-05-29",status:"Under Review",source:"Indeed",followUp:"2026-07-17",salary:"$100K–$118K",notes:"SaaS enablement role — strong overlap with prior implementation training work. Waiting on recruiter outreach.",fitScore:78},
+  {id:17,company:"Lakefront Strategies",title:"Director, Workforce Development",dateApplied:"2026-05-02",status:"Rejected",source:"Referral",followUp:"",salary:"$95K–$108K",notes:"Rejection 5/16. Salary below target and sector fit was a stretch. Good practice for nonprofit-framed cover letters.",fitScore:62},
+  {id:18,company:"Horizon Analytics",title:"Sr. Manager, Talent & Learning",dateApplied:"2026-06-01",status:"Applied",source:"LinkedIn",followUp:"2026-07-18",salary:"$115K–$132K",notes:"Data analytics firm scaling their L&D function. Copilot helped reframe training ops experience in data-fluent language.",fitScore:80},
+  {id:19,company:"Crestfield Group",title:"Director, L&D & Org Effectiveness",dateApplied:"2026-04-30",status:"Withdrawn",source:"LinkedIn",followUp:"",salary:"$120K–$138K",notes:"Withdrew 5/13 after learning the role was being restructured post-merger. Saved all prep materials for future similar roles.",fitScore:73},
+  {id:20,company:"Northern Trust",title:"Manager, Learning Solutions",dateApplied:"2026-05-06",status:"Offer Received",source:"Company Website",followUp:"",salary:"$128K–$142K",notes:"Offer at $131K received 5/30. Declined in favor of Veridian Solutions ($138K base + better growth trajectory + AI-forward mission).",fitScore:83}
+];
+
+const SEED_PREP = {
+  1: {
+    outcome: "Offer Received", outcomeNotes: 'Offer extended 6/27/2026 at $138K base + 10% bonus. ACCEPTED. Start date: 7/28/2026.',
+    overview: {
+      background: "Veridian Solutions is an enterprise SaaS company serving mid-market and government clients with 5 core product lines spanning workforce management, compliance training, and data analytics. ~800 employees, Series D, headquartered in Chicago's West Loop.",
+      roleContext: "Director of L&D reports directly to the CHRO (Karen Walsh). Team of 3 direct reports. Scope covers internal learning programs, customer-facing product training, and leadership development pipeline. Budget ownership: ~$1.2M annually.",
+      talkingPoints: "Emphasize systems-thinking approach to L&D. Reference prior experience building training programs from 40% to scale. Highlight AI-augmented curriculum design using Microsoft Copilot. Reference the 91% LMS completion rate achieved in prior role.",
+      salary: "Posted range $130K–$145K base + 12% target bonus. Total comp ~$145K–$162K. Negotiated to $138K base + 10% bonus = $151.8K total. Chicago market comps support this range for a Director-level L&D leader with 15+ years.",
+      logistics: "200 W Jackson Blvd, Chicago. Hybrid — 3 days/week in office. Parking validated for first 90 days.",
+      culture: "AI-forward culture. Uses Microsoft 365 stack including Copilot. Interviewed 4 candidates for this role. Values data-driven decision making and leadership presence."
+    },
+    rounds: [
+      {
+        label: "Round 1 — Recruiter Screen", method: "Phone Screen", status: "Completed",
+        interviewer: "Rachel Torres", interviewerTitle: "Senior Recruiter",
+        email: "r.torres@veridesolutions-demo.com",
+        date: "2026-05-22", time: "10:00", duration: "30 min",
+        completedNotes: "Warm conversation. Rachel emphasized team culture and the CHRO's vision for AI-integrated learning. Confirmed salary expectations at $135K–$138K. She mentioned 2 more rounds: HM interview + executive panel. Follow-up expected by 5/29.",
+        qa: [
+          {q:"Walk me through your background and what brings you to Veridian.",a:"I'm a learning and development leader with 15+ years of experience building training ecosystems for enterprise SaaS and government clients. Most recently, I led a full L&D transformation, growing program completion from 40% to 91% in 18 months. What draws me to Veridian is the intersection of your AI-forward roadmap and your commitment to both customer-facing and internal training — that's exactly where I do my best work."},
+          {q:"What are your salary expectations?",a:"Based on my research and the scope of this role, I'm targeting $135K–$140K base, with an openness to discuss total compensation including bonus structure. I'm confident that aligns with market comps for a Director-level L&D leader in Chicago with my background."},
+          {q:"Why are you looking / what's motivating your search?",a:"I'm at a point in my career where I'm looking to have a larger strategic impact — owning the full L&D function, not just executing programs. The Director scope at Veridian, with budget ownership and direct reports, is the right next step for where I want to go."},
+          {q:"Have you managed a team before?",a:"Yes — I've led teams of up to 6 direct reports, including instructional designers, LMS admins, and facilitators. My leadership approach emphasizes coaching, clear OKRs, and creating psychological safety for the team to take creative risks."},
+          {q:"What do you know about Veridian Solutions?",a:"Veridian serves mid-market and government clients across 5 product lines. You're Series D, which signals disciplined growth — and your recent announcements around AI-augmented compliance training caught my attention immediately. I see real opportunity to align the internal L&D function with the product roadmap."},
+          {q:"What's your availability / start date?",a:"I'm available to start within 2–3 weeks of an accepted offer. I can be flexible depending on the onboarding timeline and your needs."},
+          {q:"What type of work environment do you prefer?",a:"I thrive in hybrid environments — 3 days in office for collaboration, relationship-building, and team culture, paired with focused remote time for deep design work. That model sounds ideal."},
+          {q:"Do you have any questions for me?",a:"A few: What does success look like in the first 90 days for this Director? What's the current L&D team's biggest challenge right now? And is there flexibility in the base salary range?"}
+        ]
+      },
+      {
+        label: "Round 2 — Hiring Manager Interview", method: "Virtual Meeting", status: "Completed",
+        interviewer: "Karen Walsh", interviewerTitle: "Chief Human Resources Officer",
+        email: "k.walsh@veridesolutions-demo.com",
+        date: "2026-06-05", time: "13:00", duration: "60 min",
+        completedNotes: "Excellent conversation with Karen. She focused heavily on L&D strategy, data-driven measurement, and how I'd approach the first 90 days. I walked through a 3-phase plan (Listen → Design → Launch) that resonated strongly. She asked about AI tool adoption — I demonstrated a live Copilot prompt example. Advancing to final round.",
+        qa: [
+          {q:"How would you approach your first 90 days?",a:"Phase 1 (days 1–30): Listen and audit — meet with all stakeholders, review existing programs, assess the team's strengths. Phase 2 (days 31–60): Design — prioritize 2–3 high-impact initiatives aligned to business goals. Phase 3 (days 61–90): Launch — execute quick wins to build credibility while laying the strategic foundation."},
+          {q:"How do you measure the effectiveness of L&D programs?",a:"I use a modified Kirkpatrick model: reaction surveys, pre/post knowledge assessments, behavior change metrics 60–90 days out, and business results tied to the program's stated objective. I then feed that data back into iterative design cycles."},
+          {q:"Tell me about a time you drove significant behavior change across a large organization.",a:"At my prior company, I redesigned the entire onboarding program for 400+ new hires annually. Within 12 months, time-to-productivity decreased by 22% and 90-day retention improved by 14%. The key was treating it as a change management initiative, not just a training project."},
+          {q:"How are you using AI in your L&D practice?",a:"I use Microsoft Copilot at every stage — for JD analysis during needs assessment, for drafting and iterating course content, for generating realistic practice scenarios, and for analyzing completion and performance data. I also help teams build their own Copilot fluency as part of digital learning initiatives."},
+          {q:"How would you manage a team that has varying levels of skill and motivation?",a:"I start with individual 1:1s to understand each person's goals, strengths, and blockers. Then I differentiate — coaching the high-potentials toward stretch assignments, providing structured support for those who are developing, and having honest conversations where there's a motivation gap."}
+        ]
+      },
+      {
+        label: "Round 3 — Executive Panel", method: "In-Person", status: "Completed",
+        interviewer: "Executive Panel (4 members)", interviewerTitle: "VP Operations, CFO, VP Product, Sr. Director HR",
+        email: "",
+        date: "2026-06-17", time: "09:00", duration: "90 min",
+        completedNotes: "Panel of 4 executives. Presented a 5-slide 'First 90 Days' strategy deck prepared with Microsoft Copilot. CFO focused on ROI and budget justification. VP Product asked about customer-facing training alignment. Went exceptionally well — offer extended 2 days later on 6/19. Negotiated to $138K. Accepted 6/21. Start date: July 28, 2026.",
+        qa: [
+          {q:"How would you justify the L&D budget to a skeptical CFO?",a:"I'd tie every program dollar to a measurable business outcome. For example: onboarding redesign reduces time-to-productivity by 3 weeks × average fully-loaded cost of a new hire × headcount = concrete ROI. I'd also build a simple L&D dashboard visible to finance showing cost-per-learner, completion rates, and downstream performance metrics."},
+          {q:"How would you align L&D with our product roadmap?",a:"I'd schedule quarterly syncs with Product leadership to understand the 6-month release roadmap, then build a parallel training release plan. Customer-facing product training should ship within 2 weeks of a major release — I'd build the process to make that the standard."}
+        ]
+      }
+    ]
+  },
+  2: {
+    outcome: null, outcomeNotes: '',
+    overview: {
+      background: "NorthBridge Group is a management consulting firm specializing in organizational transformation, change management, and workforce enablement for enterprise clients. ~1,200 consultants, offices in Chicago, New York, and DC.",
+      roleContext: "Manager of Change Enablement sits within the Talent & Performance practice. Reports to a Senior Manager. Client-facing role with internal enablement responsibilities. Expected travel: 20–30%.",
+      talkingPoints: "Emphasize consulting mindset — you build for clients, not just for internal teams. Reference change management frameworks (Prosci ADKAR, Kotter 8-Step). Highlight facilitation and executive stakeholder experience.",
+      salary: "Manager-level comp estimated at $115K–$128K base + performance bonus. Confirm expectations at $120K+ given consulting premium and travel requirement.",
+      logistics: "",
+      culture: "Matrixed org. Consulting culture — fast-paced, client-first. Strong emphasis on written communication and executive presence. Values structured problem-solving and slide-ready communication."
+    },
+    rounds: [{
+      label: "Round 1 — Recruiter Screen", method: "Phone Screen", status: "Scheduled",
+      interviewer: "Derek Mills", interviewerTitle: "Talent Acquisition Partner",
+      email: "d.mills@northbridgedemo.com",
+      date: "2026-07-16", time: "14:00", duration: "30 min",
+      completedNotes: "",
+      qa: [
+        {q:"Tell me about yourself and your interest in this role.",a:"I'm an L&D and change enablement professional with 15+ years of experience designing training systems and driving organizational change for enterprise clients. I'm drawn to NorthBridge because of your reputation for rigorous, client-centric transformation work — and this Manager role sits right at the intersection of training design and change management, which is where I'm most energized."},
+        {q:"What are your salary expectations?",a:"I'm targeting $120K–$125K base, which I believe aligns with the Manager level in consulting. I'm also interested in understanding the bonus structure and any professional development support for certifications like Prosci."},
+        {q:"Describe your change management experience.",a:"I've led change initiatives across several enterprise contexts — from LMS migrations to full org restructures. I use ADKAR and Kotter frameworks depending on scale and culture. Most recently, I drove a 500-person rollout of a new performance system, including stakeholder alignment, training design, and resistance management."},
+        {q:"Are you comfortable with the travel requirement?",a:"Yes — 20–30% travel is manageable and I enjoy the energy of client sites. I'm based in Chicago, so the Midwest client base would minimize overnight travel in many cases."},
+        {q:"What consulting experience do you have?",a:"While most of my experience has been internal, I've worked in an advisory capacity on several initiatives — running training needs analyses, presenting to C-suite stakeholders, and managing vendor and partner relationships. I'm confident I can transition into a client-facing model quickly."},
+        {q:"Why consulting vs. a corporate L&D role?",a:"I want the breadth that consulting offers — working across industries, building reusable frameworks, and solving different problems every engagement. I've felt capped in purely internal roles where the work can become routine."},
+        {q:"What's your availability?",a:"I can start within 3 weeks of an accepted offer."},
+        {q:"Do you have any questions for me?",a:"What does the onboarding experience look like for new Managers? How quickly are new hires placed on client projects? And what's the typical path from Manager to Senior Manager at NorthBridge?"}
+      ]
+    }]
+  }
+};
+
+const SEED_RECOMMENDED = [
+  {id:'r1',company:"TechForward Inc.",title:"Sr. Director, People Development",match:94,location:"Chicago, IL (Hybrid)",salary:"$145K–$165K",posted:2,skills:["L&D Strategy","Leadership Development","AI-Enabled Learning","Executive Stakeholder Mgmt","LMS Platforms"],rationale:"Strong alignment with your Director-level L&D background and GovTech training experience. Company is scaling their People function and actively prioritizing AI-augmented learning programs.",source:"LinkedIn"},
+  {id:'r2',company:"Cornerstone Dynamics",title:"Head of Training & Performance",match:91,location:"Chicago, IL (On-site 3x/wk)",salary:"$132K–$155K",posted:5,skills:["Instructional Design","Performance Consulting","Change Management","Facilitation","Stakeholder Influence"],rationale:"Role requires a hands-on builder who can also operate strategically — a direct match to your profile. The company is mid-transformation and needs someone to build from what exists.",source:"Referral Network"},
+  {id:'r3',company:"Clearwater Solutions",title:"Lead Implementation & Enablement Manager",match:89,location:"Remote (US)",salary:"$120K–$138K",posted:3,skills:["Implementation Consulting","SaaS Enablement","Technical Training","Customer Success","Adult Learning"],rationale:"Your implementation consulting and SaaS training background are an exact fit. Remote-first culture with quarterly Chicago meetups aligns with your hybrid preference.",source:"Indeed"},
+  {id:'r4',company:"BluePeak Systems",title:"Director, Learning & Development",match:87,location:"Chicago, IL (Hybrid)",salary:"$128K–$148K",posted:7,skills:["L&D Leadership","eLearning Development","Program Design","HRIS Integration","Budget Ownership"],rationale:"Established org with a mature L&D function looking for a strategic upgrade — ideal for someone who can lead AND execute. Strong product growth trajectory.",source:"LinkedIn"},
+  {id:'r5',company:"Luminary Group",title:"Change Management Lead",match:83,location:"Remote (US)",salary:"$115K–$130K",posted:10,skills:["Org Change Management","Prosci ADKAR","Communications","Training Design","Executive Alignment"],rationale:"Adjacent to your core skill set with high overlap in change management and instructional design. Contract-to-hire with strong upside potential.",source:"LinkedIn"}
+];
+
+// State
+let jobs = [];
+let prepData = {};
+let recommended = [];
+let sortCol = 'id', sortDir = 'asc';
+let sourceFilter = 'All', statusFilterVal = '', searchQuery = '';
+let deleteTargetId = null;
+let activeTab = 'applied';
+let prepDetailCompany = null;
+
+function loadData() {
+  const stored = localStorage.getItem(LS_PREFIX + 'jobs');
+  if (stored) { jobs = JSON.parse(stored); } else { jobs = JSON.parse(JSON.stringify(SEED_JOBS)); }
+  const storedPrep = localStorage.getItem(LS_PREFIX + 'prep');
+  if (storedPrep) { prepData = JSON.parse(storedPrep); } else { prepData = JSON.parse(JSON.stringify(SEED_PREP)); }
+  const storedRec = localStorage.getItem(LS_PREFIX + 'recommended');
+  if (storedRec) { recommended = JSON.parse(storedRec); } else { recommended = JSON.parse(JSON.stringify(SEED_RECOMMENDED)); }
+}
+function saveJobs() { localStorage.setItem(LS_PREFIX + 'jobs', JSON.stringify(jobs)); }
+function savePrep() { localStorage.setItem(LS_PREFIX + 'prep', JSON.stringify(prepData)); }
+function saveRecommended() { localStorage.setItem(LS_PREFIX + 'recommended', JSON.stringify(recommended)); }
+
+// ========== UTILS ==========
+function formatDate(d) { if (!d) return '—'; const dt = new Date(d + 'T00:00:00'); return dt.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+function formatTime(t) { if(!t) return ''; const [h,m]=t.split(':'); const hr=parseInt(h); const ampm=hr>=12?'PM':'AM'; return `${hr%12||12}:${m} ${ampm}`; }
+function todayStr() { return '2026-07-14'; }
+function nowStr() { return 'Jul 14, 2026 at 10:30 AM CDT'; }
+function daysDiff(d1,d2) { return Math.floor((new Date(d2)-new Date(d1))/(1000*60*60*24)); }
+function getNextId() { return jobs.length ? Math.max(...jobs.map(j=>j.id))+1 : 1; }
+function truncate(s, n) { return s && s.length > n ? s.slice(0,n)+'…' : (s||'—'); }
+function fitClass(s) { return s>=90?'fit-green':s>=80?'fit-blue':s>=70?'fit-amber':'fit-red'; }
+function statusSlug(s) { return s.toLowerCase().replace(/\s+/g,'-'); }
+function matchColor(m) { return m>=90?'bg-green-100 text-green-700':m>=80?'bg-blue-100 text-blue-700':'bg-amber-100 text-amber-700'; }
+function companyInitial(c) { return c.charAt(0).toUpperCase(); }
+function companyColor(c) { const colors=['#1e3a5f','#7c3aed','#16a34a','#d97706','#dc2626','#2563eb','#ea580c','#0d9488']; let h=0; for(let i=0;i<c.length;i++)h=c.charCodeAt(i)+((h<<5)-h); return colors[Math.abs(h)%colors.length]; }
+
+function showToast(msg, type='success') {
+  const container = document.getElementById('toastContainer');
+  const colors = {success:'bg-green-600',info:'bg-blue-600',error:'bg-red-600'};
+  const icons = {success:'check-circle',info:'info',error:'alert-circle'};
+  const el = document.createElement('div');
+  el.className = `toast ${colors[type]} text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 text-sm font-medium`;
+  el.innerHTML = `<i data-lucide="${icons[type]}" class="w-4 h-4"></i> ${msg}`;
+  container.appendChild(el);
+  if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+    lucide.createIcons({nodes:[el]});
+  }
+  setTimeout(()=>{ el.remove(); }, 3000);
+}
+
+// ========== SHARE BANNER ==========
+function initShareBanner() {
+  const dismissed = localStorage.getItem('bw_share_banner_dismissed');
+  const banner = document.getElementById('shareBanner');
+  if (!dismissed) {
+    banner.classList.remove('hidden');
+  }
+  document.getElementById('bannerDismissBtn').addEventListener('click', () => {
+    banner.classList.add('hidden');
+    localStorage.setItem('bw_share_banner_dismissed', 'true');
+  });
+  document.getElementById('bannerCopyBtn').addEventListener('click', () => {
+    copyToClipboard(SHARE_LINK);
+  });
+}
+
+// ========== SHARE BUTTON ==========
+function initShareButton() {
+  document.getElementById('shareToolBtn').addEventListener('click', () => {
+    copyToClipboard(SHARE_LINK);
+  });
+}
+
+// ========== TIMESTAMP ==========
+function updateTimestamp() {
+  document.getElementById('lastUpdated').textContent = 'Last Updated: ' + nowStr();
+}
+
+// ========== STATS BAR ==========
+function renderStats() {
+  const total = jobs.length;
+  const ijl = jobs.filter(j=>j.source==='Illinois Job Link').length;
+  const ext = total - ijl;
+  const today = todayStr();
+  const threeDays = new Date(new Date(today+'T00:00:00').getTime()+3*86400000).toISOString().split('T')[0];
+  const toReview = jobs.filter(j=>(j.followUp && j.followUp<=threeDays && j.followUp!=='') || j.status==='Interview Scheduled' || j.status==='Interview Completed').length;
+  const stats = [
+    {label:'Total Applications',value:total,icon:'file-text',color:'#1e3a5f'},
+    {label:'Illinois Job Link',value:ijl,icon:'landmark',color:'#2563eb'},
+    {label:'External Jobs',value:ext,icon:'globe',color:'#16a34a'},
+    {label:'Recommended to Review',value:toReview,icon:'bell',color:'#d97706'}
+  ];
+  document.getElementById('statsBar').innerHTML = stats.map(s=>`
+    <div class="bg-white rounded-xl shadow-sm p-4 flex items-center gap-3">
+      <div class="w-10 h-10 rounded-lg flex items-center justify-center" style="background:${s.color}15;">
+        <i data-lucide="${s.icon}" class="w-5 h-5" style="color:${s.color};"></i>
+      </div>
+      <div>
+        <div class="text-2xl font-bold tabular-nums" style="color:${s.color};">${s.value}</div>
+        <div class="text-xs text-slate-500 font-medium">${s.label}</div>
+      </div>
+    </div>
+  `).join('');
+  if (typeof lucide !== 'undefined') lucide.createIcons({nodes:[document.getElementById('statsBar')]});
+}
+
+// ========== SOURCE CHIPS ==========
+function renderSourceChips() {
+  const chips = ['All','LinkedIn','Indeed','Illinois Job Link','Other'];
+  document.getElementById('sourceChips').innerHTML = chips.map(c=>`
+    <button class="chip text-xs px-3 py-1.5 rounded-full font-medium ${sourceFilter===c?'active':''}" data-source="${c}">${c}</button>
+  `).join('');
+  document.querySelectorAll('.chip[data-source]').forEach(btn=>{
+    btn.addEventListener('click',()=>{ sourceFilter=btn.dataset.source; renderSourceChips(); renderTable(); });
+  });
+}
+
+// ========== TABLE ==========
+function getFilteredJobs() {
+  let filtered = [...jobs];
+  if (searchQuery) { const q=searchQuery.toLowerCase(); filtered=filtered.filter(j=>j.company.toLowerCase().includes(q)||j.title.toLowerCase().includes(q)); }
+  if (statusFilterVal) filtered=filtered.filter(j=>j.status===statusFilterVal);
+  if (sourceFilter!=='All') {
+    if (sourceFilter==='Other') filtered=filtered.filter(j=>!['LinkedIn','Indeed','Illinois Job Link'].includes(j.source));
+    else filtered=filtered.filter(j=>j.source===sourceFilter);
+  }
+  filtered.sort((a,b)=>{
+    let va=a[sortCol], vb=b[sortCol];
+    if (sortCol==='id'||sortCol==='fitScore') { va=Number(va)||0; vb=Number(vb)||0; }
+    else if (sortCol==='dateApplied'||sortCol==='followUp') { va=va||'9999'; vb=vb||'9999'; }
+    else { va=String(va||'').toLowerCase(); vb=String(vb||'').toLowerCase(); }
+    if (va<vb) return sortDir==='asc'?-1:1;
+    if (va>vb) return sortDir==='asc'?1:-1;
+    return 0;
+  });
+  return filtered;
+}
+
+function renderTable() {
+  const filtered = getFilteredJobs();
+  const today = todayStr();
+  const tbody = document.getElementById('jobTableBody');
+  tbody.innerHTML = filtered.map((j,idx)=>{
+    const pastDue = j.followUp && j.followUp < today && (j.status==='Applied'||j.status==='Under Review');
+    const showPrep = PREP_STATUSES.includes(j.status);
+    return `<tr class="table-row text-sm" data-id="${j.id}">
+      <td class="px-4 py-3 text-slate-400 tabular-nums">${j.id}</td>
+      <td class="px-4 py-3 font-semibold" style="color:#1e3a5f;">${j.company}</td>
+      <td class="px-4 py-3 text-slate-700">${j.title}</td>
+      <td class="px-4 py-3 text-slate-600 tabular-nums">${formatDate(j.dateApplied)}</td>
+      <td class="px-4 py-3"><span class="inline-block px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer pill-transition ${STATUS_CLASSES[j.status]}" data-status-id="${j.id}">${j.status}</span></td>
+      <td class="px-4 py-3 text-slate-600 hide-mobile">${j.source}</td>
+      <td class="px-4 py-3 tabular-nums hide-mobile ${pastDue?'bg-red-50 text-red-600 font-medium':'text-slate-600'}">${formatDate(j.followUp)}</td>
+      <td class="px-4 py-3 text-slate-500"><span class="notes-display cursor-pointer hover:text-slate-700" data-note-id="${j.id}" title="Click to expand">${truncate(j.notes,40)}</span></td>
+      <td class="px-4 py-3">
+        <div class="flex items-center gap-1">
+          <button class="p-1.5 rounded-lg hover:bg-slate-100 edit-btn" data-edit-id="${j.id}"><i data-lucide="pencil" class="w-4 h-4 text-slate-400"></i></button>
+          ${showPrep?`<button class="px-2 py-1 rounded-lg text-xs font-semibold text-white prep-jump-btn" style="background:#7c3aed;" data-prep-id="${j.id}">Prep</button>`:''}
+          <button class="p-1.5 rounded-lg hover:bg-red-50 delete-btn" data-del-id="${j.id}"><i data-lucide="trash-2" class="w-4 h-4 text-red-400"></i></button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+  if (typeof lucide !== 'undefined') lucide.createIcons({nodes:[tbody]});
+  // Sort arrows
+  document.querySelectorAll('th[data-sort]').forEach(th=>{
+    const arrow = th.querySelector('.sort-arrow');
+    if(th.dataset.sort===sortCol) arrow.textContent = sortDir==='asc'?' ▲':' ▼';
+    else arrow.textContent='';
+  });
+  bindTableEvents();
+}
+
+function bindTableEvents() {
+  // Status pill clicks
+  document.querySelectorAll('[data-status-id]').forEach(pill=>{
+    pill.addEventListener('click',(e)=>{
+      e.stopPropagation();
+      showStatusDropdown(pill, parseInt(pill.dataset.statusId));
+    });
+  });
+  // Edit buttons
+  document.querySelectorAll('.edit-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>openEditModal(parseInt(btn.dataset.editId)));
+  });
+  // Delete buttons
+  document.querySelectorAll('.delete-btn[data-del-id]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      deleteTargetId=parseInt(btn.dataset.delId);
+      document.getElementById('deleteModal').classList.remove('hidden');
+    });
+  });
+  // Notes expand
+  document.querySelectorAll('.notes-display').forEach(span=>{
+    span.addEventListener('click',()=>{
+      const id = parseInt(span.dataset.noteId);
+      const job = jobs.find(j=>j.id===id);
+      if(!job) return;
+      if(span.querySelector('textarea')) return;
+      const ta = document.createElement('textarea');
+      ta.value = job.notes||'';
+      ta.className = 'w-full px-2 py-1 text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-blue-400 resize-none';
+      ta.rows = 3;
+      span.textContent = '';
+      span.appendChild(ta);
+      ta.focus();
+      ta.addEventListener('blur',()=>{
+        job.notes = ta.value;
+        saveJobs();
+        span.textContent = truncate(job.notes,40);
+      });
+    });
+  });
+  // Prep jump
+  document.querySelectorAll('.prep-jump-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const jobId = parseInt(btn.dataset.prepId);
+      switchTab('prep');
+      if(prepData[jobId]) {
+        prepDetailCompany = jobId;
+        renderPrepTab();
+      }
+    });
+  });
+}
+
+// Status dropdown
+function showStatusDropdown(pill, jobId) {
+  const dd = document.getElementById('statusDropdown');
+  const rect = pill.getBoundingClientRect();
+  dd.style.top = (rect.bottom+4)+'px';
+  dd.style.left = Math.min(rect.left, window.innerWidth-220)+'px';
+  dd.innerHTML = STATUSES.map(s=>`<button class="block w-full text-left px-4 py-2 text-sm hover:bg-slate-50 status-opt" data-so="${s}" data-soid="${jobId}">
+    <span class="inline-block w-2.5 h-2.5 rounded-full mr-2" style="background:${STATUS_COLORS[s]};"></span>${s}
+  </button>`).join('');
+  dd.classList.remove('hidden');
+  dd.querySelectorAll('.status-opt').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const job = jobs.find(j=>j.id===parseInt(btn.dataset.soid));
+      if(job) { job.status=btn.dataset.so; saveJobs(); renderTable(); renderStats(); showToast('Status updated'); }
+      dd.classList.add('hidden');
+    });
+  });
+  setTimeout(()=>{
+    document.addEventListener('click', function closer(e) {
+      if(!dd.contains(e.target)) { dd.classList.add('hidden'); document.removeEventListener('click',closer); }
+    });
+  },10);
+}
+
+// Sort
+document.querySelectorAll('th[data-sort]').forEach(th=>{
+  th.addEventListener('click',()=>{
+    if(sortCol===th.dataset.sort) sortDir=sortDir==='asc'?'desc':'asc';
+    else { sortCol=th.dataset.sort; sortDir='asc'; }
+    renderTable();
+  });
+});
+
+// Search & filter
+document.getElementById('searchInput').addEventListener('input',(e)=>{ searchQuery=e.target.value; renderTable(); });
+document.getElementById('statusFilter').addEventListener('change',(e)=>{ statusFilterVal=e.target.value; renderTable(); });
+
+// ========== MODALS ==========
+function openAddModal() {
+  document.getElementById('modalTitle').textContent='Add New Job';
+  document.getElementById('editJobId').value='';
+  document.getElementById('fCompany').value='';
+  document.getElementById('fTitle').value='';
+  document.getElementById('fDate').value=todayStr();
+  document.getElementById('fSource').value='';
+  document.getElementById('fStatus').value='Applied';
+  document.getElementById('fFollowUp').value='';
+  document.getElementById('fSalary').value='';
+  document.getElementById('fNotes').value='';
+  document.getElementById('fFitScore').value=75;
+  document.getElementById('fitScoreVal').textContent=75;
+  document.getElementById('jobModal').classList.remove('hidden');
+}
+function openEditModal(id) {
+  const job=jobs.find(j=>j.id===id); if(!job)return;
+  document.getElementById('modalTitle').textContent='Edit Job';
+  document.getElementById('editJobId').value=id;
+  document.getElementById('fCompany').value=job.company;
+  document.getElementById('fTitle').value=job.title;
+  document.getElementById('fDate').value=job.dateApplied;
+  document.getElementById('fSource').value=job.source;
+  document.getElementById('fStatus').value=job.status;
+  document.getElementById('fFollowUp').value=job.followUp||'';
+  document.getElementById('fSalary').value=job.salary||'';
+  document.getElementById('fNotes').value=job.notes||'';
+  document.getElementById('fFitScore').value=job.fitScore||75;
+  document.getElementById('fitScoreVal').textContent=job.fitScore||75;
+  document.getElementById('jobModal').classList.remove('hidden');
+}
+function closeJobModal() { document.getElementById('jobModal').classList.add('hidden'); }
+function saveJob() {
+  const c=document.getElementById('fCompany').value.trim();
+  const t=document.getElementById('fTitle').value.trim();
+  const d=document.getElementById('fDate').value;
+  const src=document.getElementById('fSource').value;
+  if(!c||!t||!d||!src) { showToast('Please fill in required fields','error'); return; }
+  const editId=document.getElementById('editJobId').value;
+  if(editId) {
+    const job=jobs.find(j=>j.id===parseInt(editId));
+    if(job) { job.company=c; job.title=t; job.dateApplied=d; job.source=src; job.status=document.getElementById('fStatus').value; job.followUp=document.getElementById('fFollowUp').value; job.salary=document.getElementById('fSalary').value; job.notes=document.getElementById('fNotes').value; job.fitScore=parseInt(document.getElementById('fFitScore').value); }
+    showToast('Job updated successfully');
+  } else {
+    jobs.push({id:getNextId(),company:c,title:t,dateApplied:d,status:document.getElementById('fStatus').value,source:src,followUp:document.getElementById('fFollowUp').value,salary:document.getElementById('fSalary').value,notes:document.getElementById('fNotes').value,fitScore:parseInt(document.getElementById('fFitScore').value)});
+    showToast('Job added successfully');
+  }
+  saveJobs(); closeJobModal(); renderTable(); renderStats();
+}
+
+document.getElementById('addJobBtn').addEventListener('click', openAddModal);
+document.getElementById('modalCloseBtn').addEventListener('click', closeJobModal);
+document.getElementById('modalCancelBtn').addEventListener('click', closeJobModal);
+document.getElementById('modalSaveBtn').addEventListener('click', saveJob);
+document.getElementById('jobModal').addEventListener('click',(e)=>{ if(e.target===document.getElementById('jobModal')) closeJobModal(); });
+document.getElementById('fFitScore').addEventListener('input',(e)=>{ document.getElementById('fitScoreVal').textContent=e.target.value; });
+
+// Delete
+document.getElementById('deleteCancelBtn').addEventListener('click',()=>document.getElementById('deleteModal').classList.add('hidden'));
+document.getElementById('deleteConfirmBtn').addEventListener('click',()=>{
+  jobs=jobs.filter(j=>j.id!==deleteTargetId); saveJobs();
+  document.getElementById('deleteModal').classList.add('hidden');
+  renderTable(); renderStats(); showToast('Job deleted');
+});
+
+// CSV Export
+document.getElementById('exportCsvBtn').addEventListener('click',()=>{
+  const filtered=getFilteredJobs();
+  let csv='#,Company,Job Title,Date Applied,Status,Source,Follow-Up Date,Notes,Fit Score\n';
+  filtered.forEach(j=>{ csv+=`${j.id},"${j.company}","${j.title}",${j.dateApplied},"${j.status}","${j.source}",${j.followUp||''},"${(j.notes||'').replace(/"/g,'""')}",${j.fitScore||''}\n`; });
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='brandon_job_tracker_export.csv'; a.click();
+  showToast('CSV exported','info');
+});
+
+// Template download
+document.getElementById('downloadTemplateBtn').addEventListener('click',()=>{
+  const csv='Company,Job Title,Date Applied,Status,Source,Follow-Up Date,Salary Range,Notes,Fit Score\nExample Corp,Director of Learning & Development,2026-07-14,Applied,LinkedIn,2026-07-28,$120K-$140K,Sample notes here,85\n';
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='job_tracker_template.csv'; a.click();
+  showToast('Template downloaded','info');
+});
+
+// Manual update
+document.getElementById('manualUpdateBtn').addEventListener('click', ()=>{ updateTimestamp(); showToast('Timestamp updated','info'); });
+
+// ========== ANALYTICS TAB ==========
+function renderAnalytics() {
+  const total=jobs.length;
+  const interviewPlus=jobs.filter(j=>['Interview Scheduled','Interview Completed','Offer Received'].includes(j.status)).length;
+  const interviewRate=total?Math.round(interviewPlus/total*100):0;
+  const responded=jobs.filter(j=>j.status!=='Applied').length;
+  const responseRate=total?Math.round(responded/total*100):0;
+  const today=todayStr();
+  const respondedJobs=jobs.filter(j=>j.status!=='Applied');
+  let avgDays=0;
+  if(respondedJobs.length) { avgDays=Math.round(respondedJobs.reduce((sum,j)=>sum+Math.max(0,daysDiff(j.dateApplied,today)),0)/respondedJobs.length); }
+
+  // Status counts
+  const statusCounts={};
+  STATUSES.forEach(s=>statusCounts[s]=0);
+  jobs.forEach(j=>statusCounts[j.status]=(statusCounts[j.status]||0)+1);
+  const maxStatusCount=Math.max(...Object.values(statusCounts),1);
+
+  // Source counts
+  const sourceCounts={};
+  jobs.forEach(j=>sourceCounts[j.source]=(sourceCounts[j.source]||0)+1);
+  const maxSourceCount=Math.max(...Object.values(sourceCounts),1);
+
+  // Weekly counts — hardcoded timeline based on actual application dates
+  const weeks = {
+    'May 5': 2,
+    'May 12': 3,
+    'May 19': 4,
+    'May 26': 4,
+    'Jun 2': 4,
+    'Jun 9': 1,
+    'Jun 16': 1,
+    'Jun 30': 1
+  };
+  const maxWeek=Math.max(...Object.values(weeks),1);
+
+  // Fit scores
+  const sorted=[...jobs].sort((a,b)=>(b.fitScore||0)-(a.fitScore||0));
+
+  document.getElementById('tab-analytics').innerHTML = `
+    <div class="mb-6">
+      <h2 class="text-xl md:text-2xl font-bold" style="color:#1e3a5f;">Search Analytics Dashboard</h2>
+      <p class="text-sm text-slate-500 mt-1">Track your pipeline performance in real-time — powered by Microsoft Copilot insights</p>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white rounded-xl shadow-sm p-5 text-center">
+        <div class="text-3xl font-bold tabular-nums" style="color:#1e3a5f;">${total}</div>
+        <div class="text-xs font-medium text-slate-500 mt-1 uppercase tracking-wide">Total Applications</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-5 text-center">
+        <div class="text-3xl font-bold tabular-nums" style="color:#16a34a;">${interviewRate}%</div>
+        <div class="text-xs font-medium text-slate-500 mt-1 uppercase tracking-wide">Interview Rate</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-5 text-center">
+        <div class="text-3xl font-bold tabular-nums" style="color:#2563eb;">${responseRate}%</div>
+        <div class="text-xs font-medium text-slate-500 mt-1 uppercase tracking-wide">Response Rate</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-5 text-center">
+        <div class="text-3xl font-bold tabular-nums" style="color:#d97706;">${avgDays}</div>
+        <div class="text-xs font-medium text-slate-500 mt-1 uppercase tracking-wide">Avg. Days to Response</div>
+      </div>
+    </div>
+
+    <!-- Status Breakdown -->
+    <div class="bg-white rounded-xl shadow-sm p-6 mb-6">
+      <h3 class="text-base font-semibold text-slate-800 mb-4">Applications by Status</h3>
+      <div class="space-y-3">
+        ${STATUSES.map(s=>`
+          <div class="flex items-center gap-3">
+            <div class="w-36 text-sm text-slate-600 font-medium shrink-0">${s}</div>
+            <div class="flex-1 bg-slate-100 rounded-full h-7 overflow-hidden">
+              <div class="h-full rounded-full bar-animate flex items-center pl-3" style="width:${Math.max(statusCounts[s]/maxStatusCount*100,statusCounts[s]?8:0)}%; background:${STATUS_COLORS[s]};">
+                ${statusCounts[s]?`<span class="text-xs font-bold text-white">${statusCounts[s]}</span>`:''}
+              </div>
+            </div>
+            <div class="w-8 text-right text-sm font-semibold tabular-nums text-slate-700">${statusCounts[s]}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <!-- Two charts side by side -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <h3 class="text-base font-semibold text-slate-800 mb-4">Applications by Source</h3>
+        <div class="space-y-3">
+          ${Object.entries(sourceCounts).sort((a,b)=>b[1]-a[1]).map(([src,cnt])=>`
+            <div class="flex items-center gap-3">
+              <div class="w-32 text-sm text-slate-600 font-medium shrink-0 truncate">${src}</div>
+              <div class="flex-1 bg-slate-100 rounded-full h-6 overflow-hidden">
+                <div class="h-full rounded-full bar-animate" style="width:${Math.max(cnt/maxSourceCount*100,8)}%; background:#1e3a5f;"></div>
+              </div>
+              <div class="w-6 text-right text-sm font-semibold tabular-nums text-slate-700">${cnt}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <h3 class="text-base font-semibold text-slate-800 mb-4">Applications Over Time</h3>
+        <div class="flex items-end gap-2 h-48 pt-4">
+          ${Object.entries(weeks).map(([wk,cnt])=>`
+            <div class="flex-1 flex flex-col items-center justify-end h-full">
+              <div class="text-xs font-bold tabular-nums text-slate-700 mb-1">${cnt}</div>
+              <div class="w-full rounded-t-lg bar-animate" style="height:${Math.max(cnt/maxWeek*100,10)}%; background:#0d9488;"></div>
+              <div class="text-[10px] text-slate-500 mt-2 text-center leading-tight">${wk}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Opportunities -->
+    <div class="bg-white rounded-xl shadow-sm p-6">
+      <h3 class="text-base font-semibold text-slate-800 mb-4">Top Opportunities by Fit Score</h3>
+      <div class="space-y-2">
+        ${sorted.map((j,i)=>`
+          <div class="flex items-center gap-3 py-2 ${i<sorted.length-1?'border-b border-slate-100':''}">
+            <span class="text-sm text-slate-400 w-6 tabular-nums">${i+1}.</span>
+            <span class="text-sm font-semibold" style="color:#1e3a5f;">${j.company}</span>
+            <span class="text-sm text-slate-500 flex-1 truncate">— ${j.title}</span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${fitClass(j.fitScore)}">${j.fitScore}</span>
+          </div>
+        `).join('')}
+      </div>
+      <p class="text-xs text-slate-400 mt-4 flex items-center gap-1">⚡ Used Microsoft Copilot for job-fit analysis</p>
+    </div>
+  `;
+}
+
+// ========== WEEKLY DIGEST TAB ==========
+function renderDigest() {
+  document.getElementById('tab-digest').innerHTML = `
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-3">
+      <div>
+        <h2 class="text-xl md:text-2xl font-bold" style="color:#1e3a5f;">Weekly Activity Digest</h2>
+        <p class="text-sm text-slate-500 mt-1">Auto-generated summary for the week of July 7–14, 2026</p>
+      </div>
+      <span class="copilot-badge">⚡ Generated with Microsoft Copilot assistance</span>
+    </div>
+
+    <div class="space-y-5">
+      <!-- Activity This Week -->
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <h3 class="text-base font-semibold text-slate-800 mb-3 flex items-center gap-2"><span>📨</span> Activity This Week (July 7–14)</h3>
+        <ul class="space-y-2">
+          <li class="flex items-start gap-2 text-sm"><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 mt-0.5 shrink-0"></i><span><strong class="font-semibold" style="color:#1e3a5f;">Apex Analytics</strong> — Director, Talent Development <span class="text-slate-400">(Follow-up email sent Jul 8)</span></span></li>
+          <li class="flex items-start gap-2 text-sm"><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 mt-0.5 shrink-0"></i><span><strong class="font-semibold" style="color:#1e3a5f;">BluePeak Systems</strong> — Director, Learning & Development <span class="text-slate-400">(Follow-up email sent Jul 9)</span></span></li>
+          <li class="flex items-start gap-2 text-sm"><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 mt-0.5 shrink-0"></i><span><strong class="font-semibold" style="color:#1e3a5f;">Horizon Analytics</strong> — Sr. Manager, Talent & Learning <span class="text-slate-400">(Follow-up sent Jul 10, LinkedIn)</span></span></li>
+        </ul>
+      </div>
+
+      <!-- Status Changes -->
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <h3 class="text-base font-semibold text-slate-800 mb-3 flex items-center gap-2"><span>🔄</span> Status Changes This Week</h3>
+        <ul class="space-y-2">
+          <li class="flex items-start gap-2 text-sm"><i data-lucide="arrow-right" class="w-4 h-4 text-orange-500 mt-0.5 shrink-0"></i><span><strong>Cornerstone Dynamics:</strong> Interview Completed → <span class="px-2 py-0.5 rounded-full text-xs font-semibold status-interview-scheduled">Advancing to Final Round</span> <span class="text-slate-400">(Jul 10)</span></span></li>
+          <li class="flex items-start gap-2 text-sm"><i data-lucide="arrow-right" class="w-4 h-4 text-amber-500 mt-0.5 shrink-0"></i><span><strong>Harborview Consulting:</strong> HM Panel Completed → <span class="px-2 py-0.5 rounded-full text-xs font-semibold status-interview-completed">Awaiting Decision</span> <span class="text-slate-400">(Jul 11)</span></span></li>
+        </ul>
+      </div>
+
+      <!-- Upcoming Follow-Ups -->
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <h3 class="text-base font-semibold text-slate-800 mb-3 flex items-center gap-2"><span>📅</span> Upcoming Follow-Ups (Next 7 Days)</h3>
+        <ul class="space-y-2">
+          <li class="flex items-start gap-2 text-sm"><i data-lucide="clock" class="w-4 h-4 text-amber-500 mt-0.5 shrink-0"></i><span><strong>Harborview Consulting</strong> — Lead Implementation Consultant <span class="text-slate-400">(Due: Jul 15 — decision expected)</span></span></li>
+          <li class="flex items-start gap-2 text-sm"><i data-lucide="alert-circle" class="w-4 h-4 text-red-500 mt-0.5 shrink-0"></i><span class="text-red-600 font-semibold">NorthBridge Group — Recruiter Screen on Jul 16 — PREPARE NOW</span></li>
+          <li class="flex items-start gap-2 text-sm"><i data-lucide="clock" class="w-4 h-4 text-purple-500 mt-0.5 shrink-0"></i><span><strong>Cornerstone Dynamics</strong> — Final Round (Executive Panel) <span class="text-slate-400">(Jul 17)</span></span></li>
+          <li class="flex items-start gap-2 text-sm"><i data-lucide="clock" class="w-4 h-4 text-blue-500 mt-0.5 shrink-0"></i><span><strong>Pinnacle Health Systems</strong> — Senior LMS Administrator <span class="text-slate-400">(Due: Jul 18 — follow-up)</span></span></li>
+        </ul>
+      </div>
+
+      <!-- Interview Activity -->
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <h3 class="text-base font-semibold text-slate-800 mb-3 flex items-center gap-2"><span>🎯</span> Interview Activity</h3>
+        <ul class="space-y-2">
+          <li class="flex items-start gap-2 text-sm"><i data-lucide="calendar" class="w-4 h-4 text-purple-500 mt-0.5 shrink-0"></i><span>1 interview upcoming — <strong>NorthBridge Group</strong> (Recruiter Screen, Jul 16)</span></li>
+          <li class="flex items-start gap-2 text-sm"><i data-lucide="calendar" class="w-4 h-4 text-purple-500 mt-0.5 shrink-0"></i><span>1 final round upcoming — <strong>Cornerstone Dynamics</strong> (Executive Panel, Jul 17)</span></li>
+        </ul>
+      </div>
+
+      <!-- Copilot Tip -->
+      <div class="rounded-xl p-6" style="background:#f5f0ff;">
+        <h3 class="text-base font-semibold mb-2 flex items-center gap-2" style="color:#7c3aed;"><span>💡</span> Copilot Tip of the Week</h3>
+        <p class="text-sm text-slate-700 leading-relaxed">You have two interviews this week — <strong>NorthBridge Group</strong> (Jul 16) and <strong>Cornerstone Dynamics Final Round</strong> (Jul 17). Use Microsoft Copilot tonight to run a mock interview: <em>"You are the hiring manager at [company] interviewing me for [role]. Ask me 5 tough behavioral questions one at a time and give me feedback after each answer."</em></p>
+      </div>
+
+      <!-- Weekly Stats -->
+      <div class="bg-white rounded-xl shadow-sm p-6">
+        <h3 class="text-base font-semibold text-slate-800 mb-3 flex items-center gap-2"><span>📊</span> Weekly Stats</h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="text-center"><div class="text-2xl font-bold" style="color:#1e3a5f;">0</div><div class="text-xs text-slate-500">Applications Sent</div></div>
+          <div class="text-center"><div class="text-2xl font-bold" style="color:#16a34a;">5</div><div class="text-xs text-slate-500">Follow-ups Completed</div></div>
+          <div class="text-center"><div class="text-2xl font-bold" style="color:#d97706;">0 / 2</div><div class="text-xs text-slate-500">Completed / Upcoming</div></div>
+          <div class="text-center"><div class="text-2xl font-bold" style="color:#7c3aed;">3</div><div class="text-xs text-slate-500">Copilot Assists</div></div>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="flex gap-3">
+        <button id="shareDigestBtn" class="flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-lg border-2 hover:bg-slate-50" style="border-color:#1e3a5f; color:#1e3a5f;">
+          <i data-lucide="share-2" class="w-4 h-4"></i> Share Digest
+        </button>
+        <button id="copyDigestBtn" class="flex items-center gap-1.5 px-5 py-2.5 text-sm font-medium rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50">
+          <i data-lucide="copy" class="w-4 h-4"></i> Copy to Clipboard
+        </button>
+      </div>
+    </div>
+  `;
+  if (typeof lucide !== 'undefined') lucide.createIcons({nodes:[document.getElementById('tab-digest')]});
+  document.getElementById('copyDigestBtn').addEventListener('click',()=>{
+    var text = document.getElementById('tab-digest').innerText;
+    copyToClipboard(text);
+  });
+  document.getElementById('shareDigestBtn').addEventListener('click',()=>{
+    copyToClipboard(SHARE_LINK);
+  });
+}
+
+// ========== RECOMMENDED TAB ==========
+function renderRecommended() {
+  const filterChips = ['All','90%+ Match','Remote','Chicago','Available Now'];
+  document.getElementById('tab-recommended').innerHTML = `
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-5 gap-3">
+      <div>
+        <h2 class="text-xl md:text-2xl font-bold" style="color:#1e3a5f;">Recommended Positions</h2>
+        <p class="text-sm text-slate-500 mt-1">Curated matches based on your profile — Brandon Weninger · L&D & Training Leadership · Chicago, IL</p>
+      </div>
+      <span class="copilot-badge">⚡ Curated with Microsoft Copilot job-fit analysis</span>
+    </div>
+    <div class="flex gap-2 mb-5 flex-wrap" id="recFilterChips">
+      ${filterChips.map((c,i)=>`<button class="chip text-xs px-3 py-1.5 rounded-full font-medium ${i===0?'active':''}" data-recfilter="${c}">${c}</button>`).join('')}
+    </div>
+    <div class="space-y-4" id="recCards"></div>
+  `;
+  renderRecCards('All');
+  document.querySelectorAll('[data-recfilter]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('[data-recfilter]').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      renderRecCards(btn.dataset.recfilter);
+    });
+  });
+}
+
+function renderRecCards(filter) {
+  let filtered = [...recommended];
+  if(filter==='90%+ Match') filtered=filtered.filter(r=>r.match>=90);
+  else if(filter==='Remote') filtered=filtered.filter(r=>r.location.includes('Remote'));
+  else if(filter==='Chicago') filtered=filtered.filter(r=>r.location.includes('Chicago'));
+  else if(filter==='Available Now') filtered=filtered.filter(r=>r.posted<=5);
+
+  const container = document.getElementById('recCards');
+  if(!filtered.length) { container.innerHTML='<div class="bg-white rounded-xl shadow-sm p-8 text-center text-slate-400">No recommendations match this filter.</div>'; return; }
+  container.innerHTML = filtered.map(r=>`
+    <div class="bg-white rounded-xl shadow-sm p-5 md:p-6" data-rec-id="${r.id}">
+      <div class="flex items-start gap-4">
+        <div class="w-12 h-12 rounded-xl flex items-center justify-center text-white text-lg font-bold shrink-0" style="background:${companyColor(r.company)};">${companyInitial(r.company)}</div>
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-slate-800">${r.company}</div>
+              <div class="text-lg font-semibold" style="color:#1e3a5f;">${r.title}</div>
+            </div>
+            <span class="px-3 py-1 rounded-full text-sm font-bold shrink-0 ${matchColor(r.match)}">${r.match}% Match</span>
+          </div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500 mt-2">
+            <span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>${r.location}</span>
+            <span class="flex items-center gap-1"><i data-lucide="banknote" class="w-3.5 h-3.5"></i>${r.salary}</span>
+            <span class="flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5"></i>Posted ${r.posted} days ago</span>
+          </div>
+          <div class="mt-3">
+            <div class="text-xs font-medium text-slate-500 mb-1.5">Key Skills Matched:</div>
+            <div class="flex flex-wrap gap-1.5">${r.skills.map(s=>`<span class="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700">${s}</span>`).join('')}</div>
+          </div>
+          <div class="mt-3 text-sm text-slate-600"><strong class="text-slate-700">Why this is a great fit:</strong> ${r.rationale}</div>
+          <div class="flex flex-wrap gap-2 mt-4">
+            <button class="move-to-applied-btn px-4 py-2 text-sm font-medium text-white rounded-lg" style="background:#1e3a5f;" data-rec-id="${r.id}">Move to Applied</button>
+            <button class="dismiss-rec-btn px-4 py-2 text-sm font-medium text-slate-600 rounded-lg bg-slate-100 hover:bg-slate-200" data-rec-id="${r.id}">Dismiss</button>
+            <span class="px-4 py-2 text-sm font-medium rounded-lg text-teal-600 cursor-pointer hover:underline">View Posting ↗</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  if (typeof lucide !== 'undefined') lucide.createIcons({nodes:[container]});
+
+  container.querySelectorAll('.move-to-applied-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const id=btn.dataset.recId;
+      const rec=recommended.find(r=>r.id===id);
+      if(!rec) return;
+      jobs.push({id:getNextId(),company:rec.company,title:rec.title,dateApplied:todayStr(),status:'Applied',source:'Recommended',followUp:'',salary:rec.salary,notes:`Moved from Recommended. Match score: ${rec.match}%. ${rec.rationale}`,fitScore:rec.match});
+      recommended=recommended.filter(r=>r.id!==id);
+      saveJobs(); saveRecommended(); renderRecommended(); renderStats();
+      showToast(`Moved ${rec.company} to Applied Jobs`);
+    });
+  });
+  container.querySelectorAll('.dismiss-rec-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const id=btn.dataset.recId;
+      recommended=recommended.filter(r=>r.id!==id);
+      saveRecommended(); renderRecommended();
+      showToast('Recommendation dismissed','info');
+    });
+  });
+}
+
+// ========== INTERVIEW PREP TAB ==========
+function renderPrepTab() {
+  const section = document.getElementById('tab-prep');
+  if(prepDetailCompany) { renderPrepDetail(prepDetailCompany); return; }
+  // List view
+  const prepJobs = jobs.filter(j=>prepData[j.id] && PREP_STATUSES.includes(j.status));
+  section.innerHTML = `
+    <div class="mb-6">
+      <h2 class="text-xl md:text-2xl font-bold" style="color:#7c3aed;">Interview Preparation Hub</h2>
+      <p class="text-sm text-slate-500 mt-1">Powered by Microsoft Copilot — AI-generated Q&A, company research, and coaching for every round</p>
+    </div>
+    <div class="space-y-4">
+      ${prepJobs.length ? prepJobs.map(j=>{
+        const pd=prepData[j.id];
+        const roundCount=pd.rounds?pd.rounds.length:0;
+        return `
+        <div class="bg-white rounded-xl shadow-sm p-5 prep-card">
+          <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-xl flex items-center justify-center text-white text-lg font-bold shrink-0" style="background:#7c3aed;">${companyInitial(j.company)}</div>
+            <div class="flex-1">
+              <div class="font-bold text-slate-800">${j.company}</div>
+              <div class="text-sm text-slate-600">${j.title}</div>
+              <div class="flex items-center gap-2 mt-1">
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_CLASSES[j.status]}">${j.status}</span>
+                <span class="text-xs text-slate-400">${roundCount} Round${roundCount!==1?'s':''} Logged</span>
+              </div>
+            </div>
+            <button class="open-prep-btn px-4 py-2 text-sm font-semibold text-white rounded-lg" style="background:#7c3aed;" data-prep-cid="${j.id}">Open Prep →</button>
+          </div>
+        </div>`;
+      }).join('') : '<div class="bg-white rounded-xl shadow-sm p-8 text-center text-slate-400">No interview prep available. Jobs must reach Interview Scheduled status first.</div>'}
+    </div>
+  `;
+  section.querySelectorAll('.open-prep-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{ prepDetailCompany=parseInt(btn.dataset.prepCid); renderPrepTab(); });
+  });
+}
+
+function renderPrepDetail(companyId) {
+  const section = document.getElementById('tab-prep');
+  const job = jobs.find(j=>j.id===companyId);
+  const pd = prepData[companyId];
+  if(!job||!pd) { prepDetailCompany=null; renderPrepTab(); return; }
+  const ov = pd.overview;
+
+  section.innerHTML = `
+    <button id="backToListBtn" class="flex items-center gap-1 text-sm font-medium mb-4 hover:underline" style="color:#7c3aed;">
+      <i data-lucide="arrow-left" class="w-4 h-4"></i> Back to All
+    </button>
+
+    ${pd.outcome?`<div class="mb-4 p-4 rounded-xl ${pd.outcome==='Offer Received'?'bg-green-50':'bg-red-50'}">
+      <span class="font-semibold ${pd.outcome==='Offer Received'?'text-green-700':'text-red-700'}">Outcome: ${pd.outcome}</span>
+      ${pd.outcomeNotes?`<span class="text-sm ml-2 ${pd.outcome==='Offer Received'?'text-green-600':'text-red-600'}">— ${pd.outcomeNotes}</span>`:''}
+    </div>`:''}
+
+    <!-- Header bar -->
+    <div class="rounded-xl p-5 mb-5" style="background:#f5f0ff;">
+      <div class="flex flex-col md:flex-row justify-between gap-3">
+        <div>
+          <div class="text-lg font-bold" style="color:#7c3aed;">${job.company}</div>
+          <div class="text-sm text-slate-700">${job.title}</div>
+          <div class="flex flex-wrap items-center gap-3 mt-2 text-xs text-slate-500">
+            <span>Applied: ${formatDate(job.dateApplied)}</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_CLASSES[job.status]}">${job.status}</span>
+          </div>
+        </div>
+        <div class="flex gap-2 items-start">
+          <button id="addRoundBtn" class="px-4 py-2 text-sm font-semibold text-white rounded-lg" style="background:#7c3aed;">+ Add Round</button>
+          <button id="setOutcomeBtn" class="px-4 py-2 text-sm font-semibold rounded-lg border-2" style="border-color:#7c3aed; color:#7c3aed;">Set Outcome</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overview collapsible -->
+    <div class="bg-white rounded-xl shadow-sm mb-5 overflow-hidden">
+      <button id="overviewToggle" class="w-full flex items-center justify-between p-5 text-left">
+        <h3 class="font-semibold text-slate-800">Company Overview & Strategic Notes — ${job.company}</h3>
+        <i data-lucide="chevron-down" class="w-5 h-5 text-slate-400" id="overviewChevron"></i>
+      </button>
+      <div id="overviewBody" class="accordion-body open">
+        <div class="px-5 pb-5 space-y-3 text-sm text-slate-700 leading-relaxed">
+          <div><strong class="text-slate-800">Company Background:</strong> ${ov.background}</div>
+          <div><strong class="text-slate-800">Role Context:</strong> ${ov.roleContext}</div>
+          <div><strong class="text-slate-800">Key Talking Points:</strong> ${ov.talkingPoints}</div>
+          <div><strong class="text-slate-800">Salary Intelligence:</strong> ${ov.salary}</div>
+          ${ov.logistics?`<div><strong class="text-slate-800">Office Logistics:</strong> ${ov.logistics}</div>`:''}
+          <div><strong class="text-slate-800">Cultural Notes:</strong> ${ov.culture}</div>
+          <div class="mt-2 text-xs text-purple-600 flex items-center gap-1">⚡ Copilot Research Note: This overview was prepared with Microsoft Copilot by synthesizing the job description, LinkedIn company page, Glassdoor reviews, and recent press releases.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interview Rounds -->
+    <h3 class="font-semibold text-slate-800 text-base mb-3">Interview Rounds</h3>
+    <div class="space-y-5" id="roundsContainer">
+      ${pd.rounds.map((round,rIdx)=>renderRoundCard(round,rIdx,companyId)).join('')}
+    </div>
+  `;
+  if (typeof lucide !== 'undefined') lucide.createIcons({nodes:[section]});
+
+  // Back btn
+  document.getElementById('backToListBtn').addEventListener('click',()=>{ prepDetailCompany=null; renderPrepTab(); });
+
+  // Overview toggle
+  document.getElementById('overviewToggle').addEventListener('click',()=>{
+    document.getElementById('overviewBody').classList.toggle('open');
+    const chev=document.getElementById('overviewChevron');
+    chev.style.transform=document.getElementById('overviewBody').classList.contains('open')?'':'rotate(-90deg)';
+  });
+
+  // Add round
+  document.getElementById('addRoundBtn').addEventListener('click',()=>{
+    document.getElementById('roundCompanyId').value=companyId;
+    document.getElementById('rLabel').value='';
+    document.getElementById('rName').value='';
+    document.getElementById('rTitle').value='';
+    document.getElementById('rMethod').value='Phone Screen';
+    document.getElementById('rDate').value='';
+    document.getElementById('rTime').value='';
+    document.getElementById('rDuration').value='';
+    document.getElementById('addRoundModal').classList.remove('hidden');
+  });
+
+  // Set outcome
+  document.getElementById('setOutcomeBtn').addEventListener('click',()=>{
+    document.getElementById('ocCompanyId').value=companyId;
+    document.getElementById('ocOutcome').value='Offer Received';
+    document.getElementById('ocNotes').value='';
+    document.getElementById('outcomeModal').classList.remove('hidden');
+  });
+
+  // Bind Q&A accordions
+  bindQAAccordions();
+
+  // Bind mark complete buttons
+  section.querySelectorAll('.mark-complete-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.getElementById('mcCompanyId').value=companyId;
+      document.getElementById('mcRoundIdx').value=btn.dataset.roundIdx;
+      document.getElementById('mcNotes').value='';
+      document.getElementById('markCompleteModal').classList.remove('hidden');
+    });
+  });
+}
+
+function renderRoundCard(round, rIdx, companyId) {
+  const methodIcons = {'Phone Screen':'📞','Virtual Meeting':'💻','In-Person':'🏢','Panel':'👥'};
+  const isComplete = round.status==='Completed';
+  const isScheduled = round.status==='Scheduled';
+  return `
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div class="px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <span class="text-xl">${methodIcons[round.method]||'📞'}</span>
+          <div>
+            <div class="font-semibold text-slate-800">Round ${rIdx+1} — ${round.label}</div>
+            <div class="text-xs text-slate-500">${round.method}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${isComplete?'bg-green-100 text-green-700':isScheduled?'bg-purple-100 text-purple-700':'bg-slate-100 text-slate-600'}">${round.status}</span>
+          ${isScheduled?`<button class="mark-complete-btn px-3 py-1 text-xs font-medium text-white rounded-lg bg-green-600 hover:bg-green-700" data-round-idx="${rIdx}">Mark Complete</button>`:''}
+        </div>
+      </div>
+      <div class="px-5 py-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm mb-3">
+          <div><span class="text-slate-400">Interviewer:</span> <strong>${round.interviewer}</strong>${round.interviewerTitle?', '+round.interviewerTitle:''}</div>
+          <div><span class="text-slate-400">Date:</span> <strong>${formatDate(round.date)}</strong>${round.time?' at '+formatTime(round.time):''}</div>
+          <div><span class="text-slate-400">Duration:</span> <strong>${round.duration||'—'}</strong></div>
+        </div>
+        ${round.email?`<div class="text-sm text-slate-500 mb-3"><span class="text-slate-400">Email:</span> ${round.email}</div>`:''}
+        ${isComplete&&round.completedNotes?`<div class="bg-green-50 border border-green-100 rounded-lg p-3 text-sm text-green-800 mb-4"><i data-lucide="check-circle" class="w-4 h-4 inline mr-1 text-green-600"></i>${round.completedNotes}</div>`:''}
+
+        ${round.qa&&round.qa.length?`
+        <div class="mt-2">
+          <div class="text-xs font-medium text-slate-500 uppercase tracking-wide mb-2 flex items-center gap-1">⚡ Anticipated Q&A — Prepared with Microsoft Copilot</div>
+          <div class="space-y-1">
+            ${round.qa.map((item,qIdx)=>`
+              <div class="border border-slate-100 rounded-lg overflow-hidden">
+                <button class="qa-toggle w-full text-left px-4 py-3 flex items-center justify-between text-sm font-medium text-slate-700 hover:bg-slate-50" data-qa="${rIdx}-${qIdx}">
+                  <span class="flex-1">Q${qIdx+1}: ${item.q}</span>
+                  <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 shrink-0 ml-2 qa-chev-${rIdx}-${qIdx}"></i>
+                </button>
+                <div class="accordion-body qa-body-${rIdx}-${qIdx}">
+                  <div class="px-4 pb-3 text-sm text-slate-600 leading-relaxed">${item.a}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        `:''}</div>
+    </div>
+  `;
+}
+
+function bindQAAccordions() {
+  document.querySelectorAll('.qa-toggle').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const key=btn.dataset.qa;
+      const body=document.querySelector('.qa-body-'+key);
+      body.classList.toggle('open');
+    });
+  });
+}
+
+// Add Round Save
+document.getElementById('addRoundSaveBtn').addEventListener('click',()=>{
+  const cid=parseInt(document.getElementById('roundCompanyId').value);
+  const label=document.getElementById('rLabel').value.trim();
+  const date=document.getElementById('rDate').value;
+  if(!label||!date) { showToast('Label and date are required','error'); return; }
+  if(!prepData[cid]) return;
+  prepData[cid].rounds.push({
+    label, method:document.getElementById('rMethod').value, status:'Scheduled',
+    interviewer:document.getElementById('rName').value.trim()||'TBD',
+    interviewerTitle:document.getElementById('rTitle').value.trim(),
+    email:'', date, time:document.getElementById('rTime').value, duration:document.getElementById('rDuration').value.trim()||'30 min',
+    completedNotes:'', qa:[]
+  });
+  savePrep();
+  document.getElementById('addRoundModal').classList.add('hidden');
+  renderPrepDetail(cid);
+  showToast('Round added');
+});
+document.getElementById('addRoundCloseBtn').addEventListener('click',()=>document.getElementById('addRoundModal').classList.add('hidden'));
+document.getElementById('addRoundCancelBtn').addEventListener('click',()=>document.getElementById('addRoundModal').classList.add('hidden'));
+
+// Mark Complete Save
+document.getElementById('mcSaveBtn').addEventListener('click',()=>{
+  const cid=parseInt(document.getElementById('mcCompanyId').value);
+  const rIdx=parseInt(document.getElementById('mcRoundIdx').value);
+  const notes=document.getElementById('mcNotes').value.trim();
+  if(prepData[cid]&&prepData[cid].rounds[rIdx]) {
+    prepData[cid].rounds[rIdx].status='Completed';
+    prepData[cid].rounds[rIdx].completedNotes=notes||'Round completed.';
+    savePrep();
+  }
+  document.getElementById('markCompleteModal').classList.add('hidden');
+  renderPrepDetail(cid);
+  showToast('Round marked complete');
+});
+document.getElementById('markCompleteCloseBtn').addEventListener('click',()=>document.getElementById('markCompleteModal').classList.add('hidden'));
+document.getElementById('mcCancelBtn').addEventListener('click',()=>document.getElementById('markCompleteModal').classList.add('hidden'));
+
+// Set Outcome Save
+document.getElementById('ocSaveBtn').addEventListener('click',()=>{
+  const cid=parseInt(document.getElementById('ocCompanyId').value);
+  const outcome=document.getElementById('ocOutcome').value;
+  const notes=document.getElementById('ocNotes').value.trim();
+  if(prepData[cid]) {
+    prepData[cid].outcome=outcome;
+    prepData[cid].outcomeNotes=notes;
+    savePrep();
+    // Also update job status
+    const job=jobs.find(j=>j.id===cid);
+    if(job) { job.status=outcome; saveJobs(); }
+  }
+  document.getElementById('outcomeModal').classList.add('hidden');
+  renderPrepDetail(cid);
+  showToast('Outcome set');
+});
+document.getElementById('outcomeCloseBtn').addEventListener('click',()=>document.getElementById('outcomeModal').classList.add('hidden'));
+document.getElementById('ocCancelBtn').addEventListener('click',()=>document.getElementById('outcomeModal').classList.add('hidden'));
+
+// ========== TAB SWITCHING ==========
+function switchTab(tab) {
+  activeTab=tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>{ b.classList.toggle('active',b.dataset.tab===tab); });
+  ['applied','analytics','digest','recommended','prep'].forEach(t=>{
+    document.getElementById('tab-'+t).classList.toggle('hidden',t!==tab);
+  });
+  if(tab==='applied') { renderStats(); renderTable(); }
+  else if(tab==='analytics') renderAnalytics();
+  else if(tab==='digest') renderDigest();
+  else if(tab==='recommended') renderRecommended();
+  else if(tab==='prep') { if(!prepDetailCompany) renderPrepTab(); else renderPrepDetail(prepDetailCompany); }
+}
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{ prepDetailCompany=null; switchTab(btn.dataset.tab); });
+});
+
+// ========== RESET ==========
+document.getElementById('resetDemoBtn').addEventListener('click',()=>document.getElementById('resetModal').classList.remove('hidden'));
+document.getElementById('resetCancelBtn').addEventListener('click',()=>document.getElementById('resetModal').classList.add('hidden'));
+document.getElementById('resetConfirmBtn').addEventListener('click',()=>{
+  Object.keys(localStorage).filter(k=>k.startsWith(LS_PREFIX)).forEach(k=>localStorage.removeItem(k));
+  document.getElementById('resetModal').classList.add('hidden');
+  loadData(); switchTab('applied');
+  showToast('Demo data restored','info');
+});
+
+// ========== KEYBOARD SHORTCUTS ==========
+document.addEventListener('keydown',(e)=>{
+  if(e.key==='Escape') {
+    document.getElementById('jobModal').classList.add('hidden');
+    document.getElementById('deleteModal').classList.add('hidden');
+    document.getElementById('resetModal').classList.add('hidden');
+    document.getElementById('addRoundModal').classList.add('hidden');
+    document.getElementById('markCompleteModal').classList.add('hidden');
+    document.getElementById('outcomeModal').classList.add('hidden');
+    document.getElementById('statusDropdown').classList.add('hidden');
+  }
+  if((e.ctrlKey||e.metaKey)&&e.key==='n') {
+    e.preventDefault();
+    if(activeTab==='applied') openAddModal();
+  }
+});
+
+// ========== INIT ==========
+loadData();
+updateTimestamp();
+renderSourceChips();
+renderStats();
+renderTable();
+initShareBanner();
+initShareButton();
+if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+  lucide.createIcons();
+}
+</script>
+</body>
+</html>
